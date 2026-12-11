@@ -1,0 +1,48 @@
+{
+  "n_train": 16174,
+  "n_valid": 720,
+  "classes": 18,
+  "bic_single_mean": 0.3386111111111111,
+  "unser": 0.19305555555555556,
+  "mix": 0.2638888888888889,
+  "v1": 0.37777777777777777,
+  "v2_mix": 0.3736111111111111,
+  "v2_share_decided_by_bic_majority": 0.6763888888888889,
+  "v2_unser": 0.3597222222222222,
+  "reported_2015": {
+    "bic": 0.396,
+    "unser": 0.244,
+    "v1": 0.444,
+    "v2_mix": 0.664
+  },
+  "per_movement_v2": {
+    "1 - Pre_historia": 0.55,
+    "10 - Romantismo": 0.225,
+    "11 - Realismo": 0.325,
+    "12 - Impressionismo": 0.175,
+    "14 - Pos Impressionismo": 0.25,
+    "15 - Neoimpressionismo": 0.55,
+    "17 - Vanguarda Russa": 0.475,
+    "18 - Fauvismo": 0.35,
+    "19 - Expressionismo": 0.25,
+    "2 - Antiga": 0.6,
+    "20 - Cubismo": 0.45,
+    "23 - De Stijil": 0.425,
+    "28 - Grafite": 0.45,
+    "3 - Gotico": 0.325,
+    "4 - Renascimento": 0.275,
+    "6 - Maneirismo": 0.4,
+    "7 - Barroco": 0.275,
+    "8 - Rococo": 0.375
+  },
+  "two_class": {
+    "pair": [
+      "7 - Barroco",
+      "12 - Impressionismo"
+    ],
+    "images_per_movement": 200,
+    "bic": 0.7550000000000001,
+    "unser": 0.6475000000000001
+  },
+  "minutes": 1.2
+}

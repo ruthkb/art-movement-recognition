@@ -1,0 +1,184 @@
+movement_2015,artist_or_group,images_2015
+1 - Pre_historia,africa_do_sul,87
+1 - Pre_historia,argentina,90
+1 - Pre_historia,brasil,247
+1 - Pre_historia,espanha,75
+1 - Pre_historia,franca,122
+1 - Pre_historia,india,73
+1 - Pre_historia,inglaterra,80
+1 - Pre_historia,italia,80
+1 - Pre_historia,libia,83
+2 - Antiga,Bizantina,111
+2 - Antiga,Chinesa Antiga,147
+2 - Antiga,Egípcia,172
+2 - Antiga,Grega,75
+2 - Antiga,Islâmica,67
+2 - Antiga,Paleocristã,76
+2 - Antiga,Romana,131
+3 - Gotico,Giotto,281
+3 - Gotico,Hieronymus Bosch,321
+3 - Gotico,Jan Van Eyck,176
+3 - Gotico,Masaccio,176
+4 - Renascimento,Albrecht Dürer,90
+4 - Renascimento,Bernardino Luin,126
+4 - Renascimento,Giovanni Bellini,258
+4 - Renascimento,Leonardo da Vinci,88
+4 - Renascimento,Michelangelo,64
+4 - Renascimento,Pieter Bruegel,223
+4 - Renascimento,Polidoro de Caravaggio,71
+4 - Renascimento,Rafael Sanzio,217
+4 - Renascimento,Sandro Botticelli,247
+5 - Chinesa Moderna,dong qichang,146
+5 - Chinesa Moderna,qiu ying,151
+5 - Chinesa Moderna,wen zhengming,165
+6 - Maneirismo,agnolo bronzino,178
+6 - Maneirismo,alessandro allori,173
+6 - Maneirismo,el greco,190
+6 - Maneirismo,hans von aachen,163
+6 - Maneirismo,pontormo,150
+7 - Barroco,Andrea Pozzo,82
+7 - Barroco,Caravaggio,246
+7 - Barroco,Frans Hals,191
+7 - Barroco,Jan van Goyen,178
+7 - Barroco,Johannes Vermeer,144
+7 - Barroco,Ludolf Backhuysen,174
+7 - Barroco,Nicolas Poussin,135
+7 - Barroco,Peter Paul Rubens,194
+7 - Barroco,Pieter Claesz,191
+7 - Barroco,Rembrandt,256
+8 - Rococo,antoine watteau,178
+8 - Rococo,François Boucher,187
+8 - Rococo,Giambattista Tiepolo,174
+8 - Rococo,jean honoré fragonard,169
+8 - Rococo,Jean-Baptiste-Siméon,191
+8 - Rococo,rosalba carriera,177
+9 - Neoclassicismo,Jacques-Louis David,174
+9 - Neoclassicismo,Jean-Auguste Dominique Ingres,180
+10 - Romantismo,Caspar David Friedrich,191
+10 - Romantismo,Eugène Delacroix,237
+10 - Romantismo,Francisco José de Goya,145
+10 - Romantismo,Ivan Konstantinovich,194
+10 - Romantismo,Thomas Lawrence,177
+10 - Romantismo,William Turner,191
+11 - Realismo,Gustave Courbet,268
+11 - Realismo,Honoré-Victorien Daumier,87
+11 - Realismo,Jean-François Millet,252
+11 - Realismo,Théodore Rousseau,249
+12 - Impressionismo,Camille Pissarro,193
+12 - Impressionismo,childe hassam,147
+12 - Impressionismo,Claude Monet,255
+12 - Impressionismo,edgar degas,170
+12 - Impressionismo,edward willis redfield,182
+12 - Impressionismo,Eugène Boudin,194
+12 - Impressionismo,fritz thaulow,175
+12 - Impressionismo,Gustave Caillebotte,185
+12 - Impressionismo,Joaquín Sorolla y Bastida,192
+12 - Impressionismo,Pierre-Auguste Renoir,287
+12 - Impressionismo,stefan luchian,167
+12 - Impressionismo,theodore robinson,184
+12 - Impressionismo,valentin alexandrovich serov,158
+12 - Impressionismo,willard leroy metcalf,99
+12 - Impressionismo,Zinaida Evgenievna Serebriakova,85
+13 - Simbolismo,Carlos Schwabe,193
+13 - Simbolismo,Franz Stuck,193
+13 - Simbolismo,Gustav Klimt,241
+13 - Simbolismo,Maurice Denis,275
+14 - Pos Impressionismo,dimitrescu stefan,138
+14 - Pos Impressionismo,Henri Raymond de Toulouse-Lautrec,143
+14 - Pos Impressionismo,nicolae tonitza,112
+14 - Pos Impressionismo,Paul Cézanne,291
+14 - Pos Impressionismo,Paul Gauguin,186
+14 - Pos Impressionismo,vincent van gogh,206
+15 - Neoimpressionismo,Charles Angrand,165
+15 - Neoimpressionismo,Georges-Pierre Seurat,197
+15 - Neoimpressionismo,Maximilien Luce foi,121
+15 - Neoimpressionismo,Paul Signac,272
+16 - Art Nouveau,alphonse mucha,185
+16 - Art Nouveau,jan toorop,211
+16 - Art Nouveau,max svabinsky,60
+16 - Art Nouveau,Stanislaw Wyspianski,176
+17 - Vanguarda Russa,Gustav Klutsis,175
+17 - Vanguarda Russa,Kazimir Malevich,183
+17 - Vanguarda Russa,Lazar Markovich Lissitzky,147
+18 - Fauvismo,André Derain,183
+18 - Fauvismo,Charles Camoin,180
+18 - Fauvismo,Henri Matisse,245
+18 - Fauvismo,Jean Metzinger,173
+18 - Fauvismo,kees van dongen,165
+19 - Expressionismo,Bernard Buffet,175
+19 - Expressionismo,Edvard Munch,142
+19 - Expressionismo,Egon Schiele,189
+19 - Expressionismo,Emil Nolde,188
+19 - Expressionismo,James Ensor,160
+19 - Expressionismo,Jean-Michel Basquiat,146
+19 - Expressionismo,Lucian Michael Freud,115
+19 - Expressionismo,Oskar Kokoschka,159
+19 - Expressionismo,Paul Klee,268
+19 - Expressionismo,Wassily Kandinsky,247
+20 - Cubismo,emilio pettoruti,137
+20 - Cubismo,fernand léger,181
+20 - Cubismo,Georges Braque,154
+20 - Cubismo,Jacques Villon,152
+20 - Cubismo,Juan Gris,191
+20 - Cubismo,Pablo Picasso,245
+21 - Futurismo,Carlo Carrà,62
+21 - Futurismo,Giacomo Balla,140
+21 - Futurismo,Luigi Russolo,76
+21 - Futurismo,Primo Conti,71
+21 - Futurismo,Umberto Boccioni,116
+22 - Dadaismo,Hans Arp,172
+22 - Dadaismo,Max Ernest,105
+23 - De Stijil,Piet Mondrian,164
+23 - De Stijil,Theo van Doesburg,68
+24 - Surrealismo,Francis Bacon,114
+24 - Surrealismo,frida kahlo,65
+24 - Surrealismo,Joan Miró,206
+24 - Surrealismo,leonor fini,131
+24 - Surrealismo,Leonora Carrington,135
+24 - Surrealismo,maurits cornelis escher,80
+24 - Surrealismo,Remedios Varo Uranga,88
+24 - Surrealismo,rené magritte,234
+24 - Surrealismo,roberto matta,168
+24 - Surrealismo,salvador dali,63
+25 - Expressionismo abstrato,Antoni Tàpies,60
+25 - Expressionismo abstrato,Arshile Gorky,71
+25 - Expressionismo abstrato,Barnett Newman,67
+25 - Expressionismo abstrato,Franz Kline,76
+25 - Expressionismo abstrato,hans hofmann,91
+25 - Expressionismo abstrato,Helen Frankenthaler,61
+25 - Expressionismo abstrato,Jackson Pollock,106
+25 - Expressionismo abstrato,jules olitski,92
+25 - Expressionismo abstrato,Lee Krasner,65
+25 - Expressionismo abstrato,Philip Guston,80
+25 - Expressionismo abstrato,Robert Motherwell,80
+25 - Expressionismo abstrato,Robert Rauschenberg,60
+26 - Pop Art,Alex Katz,156
+26 - Pop Art,Andy Warhol,98
+26 - Pop Art,Roy Fox Lichtenstein,71
+26 - Pop Art,Romero Britto,80
+27 - Op Art,Bridget Riley,170
+27 - Op Art,Jean-Pierre Yvaral,157
+27 - Op Art,Richard Anuszkiewicz,266
+27 - Op Art,Victor Vasarely,270
+27 - Op Art,Yaacov Agam,166
+28 - Grafite,Afica do Sul,88
+28 - Grafite,Argentina,135
+28 - Grafite,Austrália,64
+28 - Grafite,Brasil,183
+28 - Grafite,China,70
+28 - Grafite,EUA,74
+28 - Grafite,França,71
+28 - Grafite,Inglaterra,123
+28 - Grafite,Islândia,102
+28 - Grafite,Israel,110
+28 - Grafite,Japao,148
+28 - Grafite,Russia,141
+29 - Hiper-realismo,Alyssa Monks,74
+29 - Hiper-realismo,Diego Gravinese,60
+29 - Hiper-realismo,Gottfried Helnwein,60
+29 - Hiper-realismo,Henrik Aarrestad Uldalen,86
+29 - Hiper-realismo,hubert de lartigue,76
+29 - Hiper-realismo,juan francisco casas,87
+29 - Hiper-realismo,paul cadden,70
+29 - Hiper-realismo,Roberto Bernardi,87
+29 - Hiper-realismo,steve mills,67

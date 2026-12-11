@@ -1,0 +1,17 @@
+# Images, features and models: never committed (image licences and size)
+data/
+.venv/
+__pycache__/
+*.pyc
+*.npz
+*.npy
+*.joblib
+*.pt
+*.jpg
+*.jpeg
+*.png
+!results/*.png
+results/_*.log
+
+# Local tooling (preview server config)
+.claude/

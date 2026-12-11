@@ -1,0 +1,6 @@
+# modern/embed.py only (tested with torch 2.15 CPU, transformers 5.27).
+# Install torch first from https://download.pytorch.org/whl/cpu (or the CUDA index).
+torch>=2.6
+transformers>=4.49
+numpy>=2.0
+pillow>=10

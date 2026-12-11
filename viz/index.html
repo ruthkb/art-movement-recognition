@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Colour across art history: a streamgraph</title>
+<meta name="color-scheme" content="light">
+<style>
+  :root {
+    --paper: #f4f1ea;
+    --ink: #1f1d1a;
+    --ink-2: #5e5950;
+    --ink-3: #8a847a;
+    --rule: #d9d3c7;
+    --focus: #1f1d1a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink); }
+  body {
+    font: 15px/1.5 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    padding: clamp(16px, 3vw, 40px);
+  }
+  .sans { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { max-width: 68ch; }
+  h1 { font-size: clamp(22px, 2.6vw, 30px); line-height: 1.2; margin: 0 0 6px; font-weight: 600; letter-spacing: -0.01em; }
+  .lede { margin: 0 0 18px; color: var(--ink-2); }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 0 0 10px; font-size: 13px; }
+  .controls .status { color: var(--ink-2); margin-left: 4px; }
+  button {
+    font: inherit; font-size: 13px; color: var(--ink); background: transparent;
+    border: 1px solid var(--rule); border-radius: 999px; padding: 5px 12px; cursor: pointer;
+  }
+  button:hover { border-color: var(--ink-3); }
+  button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  button[hidden] { display: none; }
+  .frame { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; }
+  #chart { display: block; min-width: 760px; width: 100%; touch-action: pan-x; }
+  #chart .stream { transition: opacity 160ms ease-out; }
+  #chart.hovering .stream { opacity: 0.28; }
+  #chart.hovering .stream.on { opacity: 1; }
+  #chart.hovering .stream:not(.on) { stroke: none; }
+  #chart .gridline { stroke: var(--rule); stroke-width: 1; }
+  #chart .xlabel { font: 12px system-ui, -apple-system, "Segoe UI", sans-serif; fill: var(--ink-2); }
+  #chart .xlabel.on { fill: var(--ink); font-weight: 600; }
+  #chart .ylabel { font: 11px system-ui, -apple-system, "Segoe UI", sans-serif; fill: var(--ink-3); }
+  #chart .cross { stroke: var(--ink); stroke-width: 1; opacity: 0.55; pointer-events: none; }
+  .tip {
+    position: fixed; z-index: 10; pointer-events: none; width: 260px;
+    background: #fffdf8; border: 1px solid var(--rule); border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(31, 29, 26, 0.12); padding: 12px; font-size: 13px; line-height: 1.4;
+    opacity: 0; transform: translateY(4px); transition: opacity 120ms ease-out, transform 120ms ease-out;
+  }
+  .tip.show { opacity: 1; transform: none; }
+  .tip .value { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tip .key { display: inline-block; width: 18px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 6px; box-shadow: 0 0 0 1px rgba(0,0,0,0.12); }
+  .tip .sub { color: var(--ink-2); }
+  .tip figure { margin: 10px 0 0; }
+  .tip img { display: block; width: 100%; max-height: 170px; object-fit: contain; background: #ece8df; border-radius: 6px; }
+  .tip figcaption { margin-top: 6px; color: var(--ink-2); font-size: 12px; }
+  .tip figcaption b { color: var(--ink); font-weight: 600; }
+  .notes { max-width: 72ch; margin-top: 14px; font-size: 13px; color: var(--ink-2); }
+  .notes p { margin: 0 0 6px; }
+  table { border-collapse: collapse; font-size: 13px; margin-top: 8px; width: 100%; max-width: 1100px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { font-weight: 600; color: var(--ink-2); }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; margin: 0 10px 4px 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .chip i { width: 12px; height: 12px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0,0,0,0.15); }
+  a { color: inherit; }
+  @media (prefers-reduced-motion: reduce) {
+    #chart .stream, .tip { transition: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Colour across art history</h1>
+  <p class="lede">Each work's mean colour, snapped to a 512-colour palette. A stream's thickness
+    is the share of a movement's works with that colour, so every column adds up to 100&nbsp;%.
+    Hover for the share and an example work; click a colour to isolate it.</p>
+</header>
+
+<nav class="sans" style="font-size:13px;margin:0 0 14px"><a href="compare.html" style="color:var(--ink-2);margin-right:14px">2015 and 2026 side by side</a><a href="streamgraph-2015/index.html" style="color:var(--ink-2)">2015 original (port)</a></nav>
+
+<div class="controls sans" role="toolbar" aria-label="Chart controls">
+  <button id="btnChart" aria-pressed="true">Streamgraph</button>
+  <button id="btnTable" aria-pressed="false">Table</button>
+  <button id="btnReset" hidden>Show all colours</button>
+  <span class="status" id="status" aria-live="polite"></span>
+</div>
+
+<div class="frame" id="chartView">
+  <svg id="chart" role="img" aria-labelledby="chartDesc"><desc id="chartDesc"></desc></svg>
+</div>
+<div id="tableView" hidden></div>
+
+<div class="notes sans" id="notes"></div>
+<div class="tip sans" id="tip" aria-hidden="true"></div>
+
+<script src="data.js"></script>
+<script>
+(() => {
+  const D = window.STREAM_DATA;
+  const M = D.movements.length, K = D.colours.length;
+  const svg = document.getElementById('chart');
+  const tip = document.getElementById('tip');
+  const NS = 'http://www.w3.org/2000/svg';
+  const fmtPct = v => (100 * v).toFixed(v < 0.01 ? 2 : 1) + ' %';
+  const fmtInt = n => n.toLocaleString('en-US');
+
+  // share[k][j]: share of movement j's works with colour k
+  const share = D.counts.map(row => row.map((c, j) => c / D.movements[j].n));
+
+  // Stream order: dark at the bottom, light at the top (relative luminance).
+  const rgb = D.colours.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+  const lum = rgb.map(([r, g, b]) => 0.299 * r + 0.587 * g + 0.114 * b);
+  const orderIdx = [...Array(K).keys()].sort((a, b) => lum[a] - lum[b]);
+
+  let isolated = null;   // colour index or null
+  let hover = null;      // {k, j}
+  let layout = null;
+
+  function el(name, attrs, parent) {
+    const e = document.createElementNS(NS, name);
+    for (const [a, v] of Object.entries(attrs || {})) e.setAttribute(a, v);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  // Path between boundary arrays using horizontal-tangent cubic segments (a "bump" curve).
+  // All boundaries share the same x control points, so stacked boundaries never cross.
+  function bandPath(xs, y0, y1) {
+    let d = `M${xs[0]},${y1[0]}`;
+    for (let j = 1; j < xs.length; j++) {
+      const mx = (xs[j - 1] + xs[j]) / 2;
+      d += `C${mx},${y1[j - 1]} ${mx},${y1[j]} ${xs[j]},${y1[j]}`;
+    }
+    d += `L${xs[xs.length - 1]},${y0[xs.length - 1]}`;
+    for (let j = xs.length - 2; j >= 0; j--) {
+      const mx = (xs[j + 1] + xs[j]) / 2;
+      d += `C${mx},${y0[j + 1]} ${mx},${y0[j]} ${xs[j]},${y0[j]}`;
+    }
+    return d + 'Z';
+  }
+
+  function render() {
+    const W = Math.max(760, svg.parentElement.clientWidth);
+    const H = Math.round(Math.min(620, Math.max(420, W * 0.5)));
+    const m = { top: 16, right: 28, bottom: 100, left: 84 };
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.setAttribute('height', H);
+    while (svg.lastChild && svg.lastChild.nodeName !== 'desc') svg.removeChild(svg.lastChild);
+
+    const iw = W - m.left - m.right, ih = H - m.top - m.bottom;
+    const xs = D.movements.map((_, j) => m.left + (M === 1 ? iw / 2 : (j * iw) / (M - 1)));
+    const mid = m.top + ih / 2;
+    const keys = isolated === null ? orderIdx : [isolated];
+    // vertical scale: the full band is 1.0 tall; an isolated colour is scaled to its own peak
+    const peak = isolated === null ? 1 : Math.max(...share[isolated]) || 1;
+    const scale = ih / peak;
+
+    const grid = el('g', {}, svg);
+    xs.forEach(x => el('line', { class: 'gridline', x1: x, x2: x, y1: m.top, y2: m.top + ih }, grid));
+
+    const g = el('g', {}, svg);
+    const bounds = {};
+    // silhouette offset: centre the stack on the middle line
+    const totals = D.movements.map((_, j) => keys.reduce((s, k) => s + share[k][j], 0));
+    const base = totals.map(t => mid + (t * scale) / 2);
+    let lower = base.slice();
+    for (const k of keys) {
+      const upper = lower.map((y, j) => y - share[k][j] * scale);
+      bounds[k] = { y0: lower, y1: upper };
+      const p = el('path', { class: 'stream', d: bandPath(xs, lower, upper), fill: D.colours[k],
+        stroke: D.colours[k], 'stroke-width': 0.4, 'data-k': k }, g);
+      if (hover && hover.k === k) p.classList.add('on');
+      lower = upper;
+    }
+    // outline of the whole band, so near-paper colours still read
+    if (isolated === null) {
+      const top = lower, bottom = base;
+      el('path', { d: bandPath(xs, bottom, top), fill: 'none', stroke: 'rgba(31,29,26,0.18)', 'stroke-width': 1 }, g);
+    }
+
+    const labels = el('g', {}, svg);
+    D.movements.forEach((mv, j) => {
+      const t = el('text', { class: 'xlabel' + (hover && hover.j === j ? ' on' : ''),
+        transform: `translate(${xs[j]},${m.top + ih + 14}) rotate(-38)`, 'text-anchor': 'end', dy: '0.7em' }, labels);
+      t.textContent = mv.name;
+    });
+
+    const cross = el('line', { class: 'cross', x1: 0, x2: 0, y1: m.top, y2: m.top + ih, visibility: 'hidden' }, svg);
+    layout = { xs, bounds, keys, cross, m, ih, g, labels };
+    if (hover) showHover(hover.k, hover.j, null);
+  }
+
+  function nearestMovement(px) {
+    const xs = layout.xs;
+    let best = 0;
+    for (let j = 1; j < xs.length; j++) if (Math.abs(xs[j] - px) < Math.abs(xs[best] - px)) best = j;
+    return best;
+  }
+
+  function streamAt(j, py) {
+    for (const k of layout.keys) {
+      const b = layout.bounds[k];
+      if (py <= b.y0[j] && py >= b.y1[j]) return k;
+    }
+    // between streams or outside the band: nearest stream with a share at this movement
+    let best = null, bd = Infinity;
+    for (const k of layout.keys) {
+      if (!D.counts[k][j]) continue;
+      const b = layout.bounds[k], c = (b.y0[j] + b.y1[j]) / 2, dd = Math.abs(c - py);
+      if (dd < bd) { bd = dd; best = k; }
+    }
+    return best;
+  }
+
+  function toSvg(ev) {
+    const r = svg.getBoundingClientRect();
+    const vb = svg.viewBox.baseVal;
+    return [(ev.clientX - r.left) * vb.width / r.width, (ev.clientY - r.top) * vb.height / r.height];
+  }
+
+  function fillTip(k, j) {
+    tip.replaceChildren();
+    const n = D.counts[k][j], mv = D.movements[j];
+    const v = document.createElement('div'); v.className = 'value'; v.textContent = fmtPct(share[k][j]);
+    const s1 = document.createElement('div');
+    const key = document.createElement('span'); key.className = 'key'; key.style.background = D.colours[k];
+    s1.append(key, document.createTextNode(`${D.colours[k]} · ${mv.name}`));
+    const s2 = document.createElement('div'); s2.className = 'sub';
+    s2.textContent = `${fmtInt(n)} of ${fmtInt(mv.n)} works`;
+    tip.append(v, s1, s2);
+    const ex = D.examples[k][j];
+    if (ex) {
+      const fig = document.createElement('figure');
+      const img = document.createElement('img');
+      img.alt = ex.title; img.referrerPolicy = 'no-referrer'; img.src = ex.img;
+      const cap = document.createElement('figcaption');
+      const b = document.createElement('b'); b.textContent = ex.title.length > 80 ? ex.title.slice(0, 78) + '…' : ex.title;
+      const author = ex.author.length > 60 ? ex.author.slice(0, 58) + '…' : ex.author;
+      cap.append(b, document.createElement('br'), document.createTextNode(`${author} · ${ex.licence}`));
+      fig.append(img, cap);
+      tip.append(fig);
+    }
+  }
+
+  function placeTip(ev) {
+    const pad = 16, w = tip.offsetWidth, h = tip.offsetHeight;
+    let x = ev.clientX + pad, y = ev.clientY + pad;
+    if (x + w > innerWidth - 8) x = ev.clientX - w - pad;
+    if (y + h > innerHeight - 8) y = Math.max(8, innerHeight - h - 8);
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  }
+
+  function showHover(k, j, ev) {
+    hover = { k, j };
+    svg.classList.add('hovering');
+    layout.g.querySelectorAll('.stream').forEach(p => p.classList.toggle('on', +p.dataset.k === k));
+    layout.labels.querySelectorAll('text').forEach((t, i) => t.classList.toggle('on', i === j));
+    layout.cross.setAttribute('x1', layout.xs[j]); layout.cross.setAttribute('x2', layout.xs[j]);
+    layout.cross.setAttribute('visibility', 'visible');
+    if (ev) {
+      if (tip.dataset.key !== `${k}:${j}`) { fillTip(k, j); tip.dataset.key = `${k}:${j}`; }
+      tip.classList.add('show');
+      placeTip(ev);
+    }
+  }
+
+  function clearHover() {
+    hover = null;
+    svg.classList.remove('hovering');
+    tip.classList.remove('show');
+    if (!layout) return;
+    layout.cross.setAttribute('visibility', 'hidden');
+    layout.labels.querySelectorAll('text').forEach(t => t.classList.remove('on'));
+  }
+
+  svg.addEventListener('pointermove', ev => {
+    const [px, py] = toSvg(ev);
+    const j = nearestMovement(px);
+    const k = streamAt(j, py);
+    if (k === null) { clearHover(); return; }
+    showHover(k, j, ev);
+  });
+  svg.addEventListener('pointerleave', clearHover);
+  svg.addEventListener('click', ev => {
+    const [px, py] = toSvg(ev);
+    const j = nearestMovement(px);
+    const k = isolated === null ? streamAt(j, py) : null;
+    isolate(k);
+  });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && isolated !== null) isolate(null); });
+
+  const status = document.getElementById('status');
+  const btnReset = document.getElementById('btnReset');
+  function isolate(k) {
+    isolated = k;
+    btnReset.hidden = k === null;
+    if (k === null) status.textContent = '';
+    else {
+      const j = share[k].indexOf(Math.max(...share[k]));
+      status.textContent = `Showing ${D.colours[k]} only, scaled to its peak: ` +
+        `${fmtPct(share[k][j])} of ${D.movements[j].name} works. Esc or click to restore.`;
+    }
+    tip.dataset.key = '';
+    render();
+  }
+  btnReset.addEventListener('click', () => isolate(null));
+
+  // Table view: the same numbers without hovering
+  const btnChart = document.getElementById('btnChart'), btnTable = document.getElementById('btnTable');
+  const chartView = document.getElementById('chartView'), tableView = document.getElementById('tableView');
+  function buildTable() {
+    const t = document.createElement('table');
+    const cap = document.createElement('caption');
+    cap.className = 'sans'; cap.style.textAlign = 'left'; cap.style.marginBottom = '6px';
+    cap.textContent = 'The eight most common palette colours per movement, with an example work for the first.';
+    const head = t.createTHead().insertRow();
+    ['Movement', 'Works', 'Most common colours (share of the movement)', 'Example'].forEach((h, i) => {
+      const th = document.createElement('th'); th.textContent = h; if (i === 1) th.style.textAlign = 'right'; head.appendChild(th);
+    });
+    const body = t.createTBody();
+    D.movements.forEach((mv, j) => {
+      const r = body.insertRow();
+      r.insertCell().textContent = mv.name;
+      const n = r.insertCell(); n.className = 'num'; n.textContent = fmtInt(mv.n);
+      const top = [...Array(K).keys()].filter(k => D.counts[k][j]).sort((a, b) => share[b][j] - share[a][j]).slice(0, 8);
+      const c = r.insertCell();
+      top.forEach(k => {
+        const s = document.createElement('span'); s.className = 'chip';
+        const i = document.createElement('i'); i.style.background = D.colours[k];
+        s.append(i, document.createTextNode(`${D.colours[k]} ${fmtPct(share[k][j])}`));
+        c.appendChild(s);
+      });
+      const e = r.insertCell(), ex = D.examples[top[0]][j];
+      if (ex) {
+        const a = document.createElement('a'); a.href = ex.page; a.target = '_blank'; a.rel = 'noopener';
+        a.textContent = ex.title.length > 50 ? ex.title.slice(0, 48) + '…' : ex.title;
+        e.append(a, document.createTextNode(` (${ex.licence})`));
+      }
+    });
+    tableView.replaceChildren(t);
+  }
+  function view(table) {
+    btnChart.setAttribute('aria-pressed', String(!table));
+    btnTable.setAttribute('aria-pressed', String(table));
+    chartView.hidden = table; tableView.hidden = !table;
+    if (table && !tableView.firstChild) buildTable();
+    if (!table) render();
+  }
+  btnChart.addEventListener('click', () => view(false));
+  btnTable.addEventListener('click', () => view(true));
+
+  document.getElementById('chartDesc').textContent =
+    `Streamgraph of the mean colours of ${fmtInt(D.images)} works in ${M} art movements, from ` +
+    `${D.movements[0].name} to ${D.movements[M - 1].name}. ${D.colours_used} of ${D.palette_size} palette colours occur. ` +
+    'The Table button shows the same numbers as a table.';
+
+  const notes = document.getElementById('notes');
+  [
+    `${fmtInt(D.images)} works in ${M} movements, from Wikimedia Commons and the Met's open access, by the artists ` +
+    `(or, for prehistory, antiquity and graffiti, the countries and cultures) of a 2015 UFMG project. ` +
+    `${D.colours_used} of the ${D.palette_size} palette colours occur.`,
+    'Movements are spaced evenly in historical order; the x axis is not a time scale. Mean colour is of the whole ' +
+    'image, frame and varnish included, so many paintings land on browns. Seven 20th-century movements of the 2015 ' +
+    'project are missing because their works are still in copyright.',
+  ].forEach(s => { const p = document.createElement('p'); p.textContent = s; notes.appendChild(p); });
+
+  let raf = 0;
+  addEventListener('resize', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(render); });
+  render();
+})();
+</script>
+</body>
+</html>

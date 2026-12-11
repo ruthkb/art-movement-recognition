@@ -1,0 +1,3 @@
+# Images never shown as a tooltip/table example (they still count in the shares and in the
+# classification). One manifest id per line; text after # is a comment.
+c23076fc8f574  # graffiti whose text is an insult

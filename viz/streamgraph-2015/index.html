@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Colour across art history, 2015 (port of the original page)</title>
+<meta name="color-scheme" content="light">
+<!--
+  Port of the 2015 D3 v2 streamgraph (Data Visualization, UFMG, June 2015) to plain SVG and
+  JavaScript, drawing the real 2015 data.csv. Kept from 2015: white chart, the 1350 x 600 layout,
+  the silhouette offset, cardinal curves (tension 0.7), the values as they are, every stream in
+  its own palette colour, other streams fading to 0.6 on hover with a 0.5 px black outline on the
+  hovered one, and the white vertical line that follows the mouse.
+  Finished in 2026 (the three things the 2015 version still lacked):
+    1. the tooltip follows the mouse;
+    2. the tooltip shows an image for the colour and movement under the mouse (the 2015 images
+       are lost, so it is the closest work from the 2026 rebuild, when there is one);
+    3. the x axis shows movement names instead of numbers.
+-->
+<style>
+  body { margin: 0; padding: 16px 20px 28px; font: 10px sans-serif; color: #222; background: #fff; }
+  header { font: 13px/1.45 helvetica, arial, sans-serif; max-width: 80ch; margin-bottom: 8px; }
+  header h1 { font-size: 18px; margin: 0 0 4px; }
+  header p { margin: 0 0 4px; color: #555; }
+  nav { font: 12px helvetica, arial, sans-serif; margin: 0 0 10px; }
+  nav a { color: #34495e; margin-right: 14px; }
+  .frame { overflow-x: auto; position: relative; }
+  #chart { display: block; width: 100%; min-width: 900px; height: auto; }
+  .layer { transition: opacity 250ms; }
+  .axis line, .axis path { fill: none; stroke: #000; stroke-width: 2px; shape-rendering: crispEdges; }
+  .axis text { font: 10px sans-serif; fill: #000; }
+  .tooltip {
+    position: fixed; z-index: 20; pointer-events: none; visibility: hidden; width: 200px;
+    font: 12px helvetica, arial, sans-serif; color: #fff; padding: 8px;
+    background-image: radial-gradient(circle at top right, #34495e, #999999); /* the 2015 <p> style */
+    border-radius: 2px;
+  }
+  .tooltip b { font-size: 14px; }
+  .tooltip .sw { display: inline-block; width: 12px; height: 12px; vertical-align: -2px; margin-right: 5px; border: 1px solid #fff; }
+  .tooltip img { display: block; width: 100%; max-height: 150px; object-fit: contain; margin-top: 6px; background: rgba(255,255,255,0.12); }
+  .tooltip .note { font-size: 10px; opacity: 0.85; margin-top: 4px; }
+  .notes { font: 12px/1.5 helvetica, arial, sans-serif; color: #555; max-width: 90ch; margin-top: 10px; }
+  .notes p { margin: 0 0 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Colour across art history, 2015</h1>
+  <p>The streamgraph from my 2015 Data Visualization project, drawing its original data: for
+    29 movements, the share of works per colour of a 512-colour palette (mean colour of each of
+    38,833 images). Ported to plain SVG in 2026, with the three features the 2015 version still lacked.</p>
+</header>
+<nav><a href="../index.html">2026 recreation</a><a href="../compare.html">2015 and 2026 side by side</a></nav>
+
+<div class="frame"><svg id="chart" role="img" aria-label="Streamgraph of the 2015 colour shares of 29 art movements"></svg></div>
+<div class="tooltip" id="tooltip"></div>
+<div class="notes" id="notes"></div>
+
+<script src="data.js"></script>
+<script src="../data.js"></script>
+<script>
+(() => {
+  const D = window.STREAM_2015, NEW = window.STREAM_DATA || null;
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.getElementById('chart'), tooltip = document.getElementById('tooltip');
+  const K = D.colours.length, M = D.movements.length;
+
+  // 2015 layout: width 1350, height 600, margin {top 20, right 40, bottom 30, left 30};
+  // the bottom margin is larger here because the axis now carries names (finished in 2026).
+  const margin = { top: 20, right: 40, bottom: 120, left: 30 };
+  const width = 1350 - margin.left - margin.right, height = 690 - margin.top - margin.bottom;
+  svg.setAttribute('viewBox', `0 0 ${width + margin.left + margin.right} ${height + margin.top + margin.bottom}`);
+
+  // d3.layout.stack().offset("silhouette"): layers in file order, centred on the widest column
+  const totals = D.movements.map((_, j) => D.values.reduce((s, v) => s + v[j], 0));
+  const maxT = Math.max(...totals);
+  const x = num => ((num - 1) / 28) * width;                       // x.domain([1, 29])
+  const y = v => (height - 10) - (v / maxT) * (height - 10);       // y.range([height-10, 0])
+  const xs = D.movements.map(m => x(m.num));
+  const y0 = [], y1 = [];
+  let base = totals.map(t => (maxT - t) / 2);
+  for (let k = 0; k < K; k++) {
+    y0.push(base.map(y));
+    base = base.map((b, j) => b + D.values[k][j]);
+    y1.push(base.map(y));
+  }
+
+  // d3 v2 "cardinal" interpolation, tension 0.7: tangents (1 - t) / 2 * (p[i+1] - p[i-1]), used
+  // directly as Bezier control offsets, as d3 v2 does
+  function cardinal(px, py, forward) {
+    const n = px.length, a = (1 - 0.7) / 2, tx = [], ty = [];
+    for (let i = 0; i < n; i++) {
+      const i0 = Math.max(0, i - 1), i1 = Math.min(n - 1, i + 1);
+      tx.push(a * (px[i1] - px[i0])); ty.push(a * (py[i1] - py[i0]));
+    }
+    let d = '';
+    for (let i = 0; i < n - 1; i++) {
+      const c1x = px[i] + tx[i], c1y = py[i] + ty[i];
+      const c2x = px[i + 1] - tx[i + 1], c2y = py[i + 1] - ty[i + 1];
+      d += `C${c1x},${c1y} ${c2x},${c2y} ${px[i + 1]},${py[i + 1]}`;
+    }
+    return d;
+  }
+  function area(lo, hi) {
+    const rx = xs.slice().reverse(), rlo = lo.slice().reverse();
+    return `M${xs[0]},${hi[0]}` + cardinal(xs, hi) + `L${rx[0]},${rlo[0]}` + cardinal(rx, rlo) + 'Z';
+  }
+
+  const el = (name, attrs, parent) => {
+    const e = document.createElementNS(NS, name);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    parent.appendChild(e); return e;
+  };
+  const g = el('g', { transform: `translate(${margin.left},${margin.top})` }, svg);
+  const layers = [];
+  for (let k = 0; k < K; k++) {
+    // 2015: .style("fill", z(i)) with colorrange in file order, i.e. each stream's own colour
+    layers.push(el('path', { class: 'layer', d: area(y0[k], y1[k]), fill: D.colours[k], 'data-k': k }, g));
+  }
+
+  // axes (2015: black, 2 px; y axes left and right with a single tick)
+  const ax = el('g', { class: 'axis', transform: `translate(0,${height})` }, g);
+  el('line', { x1: 0, x2: width, y1: 0, y2: 0 }, ax);
+  D.movements.forEach((m, j) => {
+    el('line', { x1: xs[j], x2: xs[j], y1: 0, y2: 6 }, ax);
+    const t = el('text', { transform: `translate(${xs[j]},10) rotate(-90)`, 'text-anchor': 'end', dy: '0.32em' }, ax);
+    t.textContent = m.name;     // 2015: movement numbers; names finished in 2026
+  });
+  for (const xpos of [0, width]) el('line', { x1: xpos, x2: xpos, y1: 0, y2: height - 10 }, el('g', { class: 'axis' }, g));
+
+  // the white vertical line that follows the mouse (2015)
+  const vertical = el('line', { x1: 0, x2: 0, y1: -margin.top, y2: height, stroke: '#fff', 'stroke-width': 1, 'pointer-events': 'none' }, g);
+
+  // tooltip helpers
+  const newIdx = NEW ? Object.fromEntries(NEW.colours.map((c, i) => [c, i])) : {};
+  const newMov = NEW ? Object.fromEntries(NEW.movements.map((m, j) => [m.id, j])) : {};
+  function example(k, j) {
+    if (!NEW) return null;
+    const ci = newIdx[D.norm[k]], mj = newMov[D.movements[j].id];
+    if (ci === undefined || mj === undefined) return null;
+    return NEW.examples[ci][mj];
+  }
+  function toChart(ev) {
+    const r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+    return [(ev.clientX - r.left) * vb.width / r.width - margin.left, (ev.clientY - r.top) * vb.height / r.height - margin.top];
+  }
+  function nearest(cx) {
+    let best = 0;
+    for (let j = 1; j < M; j++) if (Math.abs(xs[j] - cx) < Math.abs(xs[best] - cx)) best = j;
+    return best;
+  }
+  let shownKey = '';
+  function fill(k, j) {
+    tooltip.replaceChildren();
+    const m = D.movements[j];
+    const b = document.createElement('b'); b.textContent = m.name;
+    const l1 = document.createElement('div');
+    const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = D.colours[k];
+    l1.append(sw, document.createTextNode(`${D.colours[k]}: ${(100 * D.values[k][j]).toFixed(1)} %`));
+    tooltip.append(b, l1);
+    const ex = example(k, j);
+    const note = document.createElement('div'); note.className = 'note';
+    if (ex) {
+      const img = document.createElement('img'); img.alt = ex.title; img.referrerPolicy = 'no-referrer'; img.src = ex.img;
+      const cap = document.createElement('div'); cap.className = 'note';
+      cap.textContent = `${ex.title.slice(0, 70)} · ${ex.author.slice(0, 40)} · ${ex.licence}`;
+      note.textContent = 'Example from the 2026 rebuild (the 2015 images are lost).';
+      tooltip.append(img, cap, note);
+    } else {
+      note.textContent = NEW && newMov[m.id] === undefined
+        ? 'No image: this movement is not in the 2026 rebuild.'
+        : 'No 2026 image of this colour in this movement.';
+      tooltip.append(note);
+    }
+  }
+  function place(ev) {
+    const w = tooltip.offsetWidth, h = tooltip.offsetHeight;
+    let left = ev.clientX + 14, top = ev.clientY + 14;
+    if (left + w > innerWidth - 6) left = ev.clientX - w - 14;
+    if (top + h > innerHeight - 6) top = Math.max(6, innerHeight - h - 6);
+    tooltip.style.left = left + 'px'; tooltip.style.top = top + 'px';
+  }
+
+  layers.forEach((p, k) => {
+    p.addEventListener('mouseover', () => {
+      layers.forEach((q, i) => q.setAttribute('opacity', i === k ? 1 : 0.6));
+      p.setAttribute('stroke', '#000'); p.setAttribute('stroke-width', '0.5px');
+    });
+    p.addEventListener('mousemove', ev => {
+      const [cx] = toChart(ev);
+      const j = nearest(cx);
+      if (shownKey !== `${k}:${j}`) { fill(k, j); shownKey = `${k}:${j}`; }
+      tooltip.style.visibility = 'visible';
+      place(ev);                // finished in 2026: the tooltip follows the mouse
+    });
+    p.addEventListener('mouseout', () => {
+      layers.forEach(q => q.setAttribute('opacity', 1));
+      p.setAttribute('stroke-width', '0px');
+      tooltip.style.visibility = 'hidden';
+    });
+  });
+  svg.addEventListener('mousemove', ev => {
+    const [cx] = toChart(ev);
+    vertical.setAttribute('x1', cx); vertical.setAttribute('x2', cx);
+  });
+
+  const notes = document.getElementById('notes');
+  [
+    `Data: the 2015 data.csv, unchanged: ${K} palette colours × 29 movements. Zero shares were stored as 0.001, ` +
+    `so every colour runs through every movement, and a movement's values add up to between ` +
+    `${Math.min(...totals).toFixed(2)} and ${Math.max(...totals).toFixed(2)}, not to 1: that is why the band's height varies.`,
+    'Changes from 2015: D3 v2 replaced by plain SVG (same layout, offset and curve), one blank row of the export left ' +
+    'out, the y-axis ticks dropped, and the three unfinished features finished (tooltip at the mouse, an image per ' +
+    'colour and movement, movement names on the axis).',
+  ].forEach(s => { const p = document.createElement('p'); p.textContent = s; notes.appendChild(p); });
+})();
+</script>
+</body>
+</html>

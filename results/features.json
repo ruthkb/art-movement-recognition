@@ -1,0 +1,30 @@
+{
+  "images": 16894,
+  "movements": 18,
+  "train": 16174,
+  "valid": 720,
+  "per_movement": {
+    "1 - Pre_historia": 936,
+    "2 - Antiga": 770,
+    "3 - Gotico": 952,
+    "4 - Renascimento": 1381,
+    "6 - Maneirismo": 850,
+    "7 - Barroco": 1655,
+    "8 - Rococo": 1073,
+    "10 - Romantismo": 1135,
+    "11 - Realismo": 856,
+    "12 - Impressionismo": 2233,
+    "14 - Pos Impressionismo": 824,
+    "15 - Neoimpressionismo": 620,
+    "17 - Vanguarda Russa": 221,
+    "18 - Fauvismo": 429,
+    "19 - Expressionismo": 1002,
+    "20 - Cubismo": 515,
+    "23 - De Stijil": 232,
+    "28 - Grafite": 1210
+  },
+  "dropped_under_min": {},
+  "extract_ms_per_image": 391.6,
+  "bic_median_sq_distance": 246.0,
+  "bic_median_sq_distance_2015_models": 308.0
+}

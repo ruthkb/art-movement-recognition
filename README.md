@@ -141,6 +141,13 @@ themselves. The 2015 page and its data survived, so there are three pages in [`v
 - [the 2026 recreation](viz/index.html) from the rebuilt dataset;
 - [both side by side](viz/compare.html) on the 18 shared movements, with linked hover.
 
+The 2026 colours come out greyer than the 2015 ones (mean saturation 0.24 against 0.41 with the
+same method). Part of it is the photos: museum photographs, some showing the wall, the room or
+visitors around the work. So the 2026 charts leave out 642 such photos, found by a small
+classifier on the SigLIP 2 embeddings trained on hand-labelled examples, convert every image to
+sRGB, and the 2026 streamgraph averages colour in HSV, which keeps saturation that the RGB mean
+cancels out (0.30). The comparison page keeps the 2015 method for both years.
+
 The second 2015 chart, a scatterplot of every image by its mean colour (luminance against red),
 drawn with the images themselves as thumbnails, was too heavy for the browser and survives only as
 a screenshot. [`viz/scatter.html`](viz/scatter.html) redraws it from the 2026 dataset: every work
@@ -196,10 +203,15 @@ python -m venv .venv
    .venv\Scripts\python -I scripts/compare.py
    ```
 
-6. The charts' data (`viz/data.js`, `viz/streamgraph-2015/data.js`, `viz/scatter-*.js`), and,
-   optionally, the local thumbnail atlas for the scatterplot:
+6. The charts' data (`viz/data*.js`, `viz/streamgraph-2015/data.js`, `viz/scatter-*.js`), and,
+   optionally, the local thumbnail atlas for the scatterplot. The photo screen needs the
+   SigLIP 2 environment of step 4 for its first stage; its result,
+   `data_manifest/viz_exclude.csv`, is in the repository.
 
    ```powershell
+   $env:HF_HUB_OFFLINE = "1"; .venv\Scripts\python -I scripts/screen_viz.py
+   .venv\Scripts\python -I scripts/screen_viz_fit.py
+   .venv\Scripts\python -I scripts/extract_colour.py
    .venv\Scripts\python -I scripts/build_streamgraph.py
    .venv\Scripts\python -I scripts/build_streamgraph_2015.py
    .venv\Scripts\python -I scripts/build_scatter.py

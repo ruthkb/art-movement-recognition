@@ -132,3 +132,9 @@ training images.
 - Mean colours (≈ 9,000 distinct) snapped to a 512-colour RGB palette by Euclidean distance; 141 palette colours were actually used.
 - **Streamgraph** (D3): movements in historical order on x, share of works per palette colour on y; tooltip with an example work per colour and movement; click a colour to isolate it.
 - **Scatterplot** of all 38,833 images as 10×10 thumbnails (luminance vs. red). Too heavy for the browser and for the Wix upload, so only a screenshot was published.
+
+The 2026 charts follow this, with three changes made because the rebuilt images came out greyer
+than the 2015 ones (details in [`viz/README.md`](viz/README.md)): every image is converted to sRGB
+with its colour profile, 642 photos showing the wall, room or people around the work are left
+out, and the 2026 streamgraph averages colour in HSV instead of RGB. The comparison page keeps the
+mean RGB colour for both years.

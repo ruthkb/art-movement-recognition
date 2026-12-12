@@ -12,19 +12,58 @@ streamgraph, in three pages, and the scatterplot of every work by its colour.
 
 The streamgraph method, in 2015 and now:
 
-
-- **Per image:** the mean colour, snapped to a 512-colour RGB palette (8 levels per channel,
-  nearest by Euclidean distance).
+- **Per image:** an average colour, snapped to a 512-colour RGB palette (8 levels per channel,
+  nearest by Euclidean distance). In 2015 the mean RGB colour; on the 2026 page the mean taken
+  in HSV (see below); on the comparison page the 2015 method, for both years.
 - **x:** the movements in historical order, evenly spaced (not a time scale).
 - **y:** the share of each movement's works per palette colour. Streams are painted in the
   palette colour itself.
 
 | | 2015 | 2026 rebuild |
 |---|---|---|
-| Images | 38,833 | 16,894 |
+| Images | 38,833 | 16,252 (of 16,894: photos showing walls, rooms or people left out) |
 | Movements | 29 | 18 (the twentieth-century movements still in copyright are missing) |
-| Palette colours in the data | 133 of 512 (the report says 141) | 98 of 512 |
+| Palette colours in the data | 133 of 512 (the report says 141) | 102 of 512 (mean RGB), 125 (HSV mean) |
 | Built with | PHP 5 (colours) + D3 v2 | NumPy (colours) + plain SVG and JavaScript, no dependencies |
+
+## Why the 2026 colours are greyer, and what was done
+
+Weighted by stream area, the 2015 colours have a mean saturation of 0.41; the 2026 data, with the
+same method (mean RGB), 0.24, with the same brightness. It is so in every movement, and the
+computation is not the cause: the dominant colour (most frequent pixel) instead of the mean
+gives 0.23, and the palette snapping changes almost nothing. What could be measured:
+
+- **The mean cancels complementary colours.** Yellow and blue, or red and green, average to
+  grey; a yellow, blue and red Kandinsky comes out almost grey. This was so in 2015 too.
+- **The photos.** Commons has museum photographs, with true colour, frames, and sometimes the
+  wall, the room, visitors or the street around the work; 2015 used web images, often more
+  saturated. The 2015 images are lost, so that part cannot be checked.
+- **Colour profiles.** About 10 % of the files are Adobe RGB or eciRGB; read as if they were
+  sRGB, they look duller.
+
+So the 2026 data now:
+
+1. **Converts every image to sRGB** with its embedded profile ([`scripts/extract_colour.py`](../scripts/extract_colour.py)).
+2. **Leaves out 642 photos (3.8 %) that show more than the work**: wall, room, architecture,
+   visitors, a street, a sign or a letter. A logistic regression on the SigLIP 2 image
+   embeddings, trained on 240 borderline images labelled by eye plus the clear cases from
+   zero-shot prompts ([`scripts/screen_viz.py`](../scripts/screen_viz.py),
+   [`scripts/screen_viz_fit.py`](../scripts/screen_viz_fit.py)); on the hand-labelled images it
+   gets 90 % right in cross-validation (precision 0.94, recall 0.82). For prehistory, antiquity
+   and graffiti a wall, rock face or lettering is the work, so only people and signs count
+   there. The list is [`data_manifest/viz_exclude.csv`](../data_manifest/viz_exclude.csv); the
+   classification still uses every image.
+3. **Averages in HSV on the 2026 page**: mean saturation, mean brightness, and the hue averaged
+   on the colour wheel, weighted by each pixel's chroma, so grey pixels don't pull the hue.
+
+| Weighted saturation | |
+|---|---:|
+| 2015 data (mean RGB, web images) | 0.41 |
+| 2026, mean RGB, as before | 0.24 |
+| 2026, mean RGB, sRGB and photos left out (comparison page) | 0.25 |
+| 2026, HSV mean, sRGB and photos left out (2026 page) | 0.30 |
+
+The HSV mean is not the 2015 method, so the comparison page keeps the mean RGB for both years.
 
 ## The 2015 page
 
@@ -62,9 +101,7 @@ data file, unchanged.
 one colour list and one stacking order (dark at the bottom), and an isolated colour is drawn on
 one scale in both panels. Some colours tell the same story in both years. Near-black (#242424),
 for example, rises from Mannerism to Realism and drops with Impressionism; in Baroque it is
-8.8 % of the works in 2015 and 8.9 % in 2026. Overall the 2026 images are greyer. A likely reason is that
-many are photographs of whole objects and sites (rock art, graffiti on walls, paintings with
-their frames), but the 2015 images are lost, so this cannot be checked.
+8.8 % of the works in 2015 and 9.0 % in 2026. Overall the 2026 images are greyer (see above).
 
 ## The scatterplot
 
@@ -72,7 +109,8 @@ In 2015 the second chart placed every image by its mean colour, luminance on x a
 drew each one as a 10 × 10 px thumbnail. With 38,833 images it was too heavy for the browser, and
 only a screenshot made it into the report; the page and the images are lost.
 
-`scatter.html` redraws it from the 2026 dataset on a canvas: 16,894 works, each a point in its
+`scatter.html` redraws it from the 2026 dataset on a canvas: 16,252 works (the photos showing
+walls, rooms or people left out, as in the streamgraph), each a point in its
 own mean colour, on the same axes. Movements can be brought forward (the others stay as grey
 marks), the view zooms (buttons or Ctrl + scroll) and pans, and hovering shows the work, its
 movement, author and licence, with the image loaded from Wikimedia Commons or the Met. A click
@@ -92,8 +130,9 @@ work, which the hover tooltip gives and a collage would not.
 
 - `index.html`, `compare.html`, `streamgraph-2015/index.html`: the pages. No libraries, no
   build step.
-- `data.js`: 2026 data, generated by [`scripts/build_streamgraph.py`](../scripts/build_streamgraph.py)
-  from `data/features/original.npz` and the manifest. Numbers plus each example's title,
+- `data.js` (HSV mean, for `index.html`) and `data-mean.js` (mean RGB, for `compare.html`): 2026
+  data, generated by [`scripts/build_streamgraph.py`](../scripts/build_streamgraph.py) from
+  `data/features/colour.npz` and the manifest. Numbers plus each example's title,
   author, licence and links. The example images are loaded from Wikimedia Commons or the Met
   when the page is viewed; none are stored here.
 - `scatter-points.js` (mean colour and movement per work) and `scatter-meta.js` (title, author,
@@ -126,4 +165,4 @@ Copy the whole `viz/` folder and embed a page in an iframe, e.g.
 
 Below 760 px of width the streamgraphs scroll horizontally instead of squeezing the labels; the
 scatterplot fills the width. In an iframe the scatterplot needs about 1,000 px of height
-(`scatter-meta.js` is 2.5 MB and loads after the chart is drawn).
+(`scatter-meta.js` is 2.4 MB and loads after the chart is drawn).

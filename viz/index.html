@@ -76,7 +76,7 @@
 <body>
 <header>
   <h1>Colour across art history</h1>
-  <p class="lede">Each work's mean colour, snapped to a 512-colour palette. A stream's thickness
+  <p class="lede">Each work's average colour, taken in HSV and snapped to a 512-colour palette. A stream's thickness
     is the share of a movement's works with that colour, so every column adds up to 100&nbsp;%.
     Hover for the share and an example work; click a colour to isolate it.</p>
 </header>
@@ -355,7 +355,7 @@
   btnTable.addEventListener('click', () => view(true));
 
   document.getElementById('chartDesc').textContent =
-    `Streamgraph of the mean colours of ${fmtInt(D.images)} works in ${M} art movements, from ` +
+    `Streamgraph of the average colours of ${fmtInt(D.images)} works in ${M} art movements, from ` +
     `${D.movements[0].name} to ${D.movements[M - 1].name}. ${D.colours_used} of ${D.palette_size} palette colours occur. ` +
     'The Table button shows the same numbers as a table.';
 
@@ -364,9 +364,14 @@
     `${fmtInt(D.images)} works in ${M} movements, from Wikimedia Commons and the Met's open access, by the artists ` +
     `(or, for prehistory, antiquity and graffiti, the countries and cultures) of a 2015 UFMG project. ` +
     `${D.colours_used} of the ${D.palette_size} palette colours occur.`,
-    'Movements are spaced evenly in historical order; the x axis is not a time scale. Mean colour is of the whole ' +
-    'image, frame and varnish included, so many paintings land on browns. Seven 20th-century movements of the 2015 ' +
-    'project are missing because their works are still in copyright.',
+    'The colour is averaged in HSV: mean saturation, mean brightness, and the hue weighted by how coloured each ' +
+    'pixel is. The 2015 page averaged RGB, where complementary colours cancel into grey (a yellow, blue and red ' +
+    'Kandinsky averages to almost grey); averaged in HSV, the colours stay as vivid as the works look. The 2015 ' +
+    'method, side by side with the 2015 data, is on the comparison page.',
+    'Photos that show more than the work (the gallery wall, the room, visitors, the street, a sign) are left out, ' +
+    'found by a classifier on SigLIP 2 image embeddings trained on hand-labelled examples. Images are converted ' +
+    'to sRGB with their colour profile first. Movements are spaced evenly in historical order; the x axis is not a ' +
+    'time scale. Seven 20th-century movements of the 2015 project are missing because their works are still in copyright.',
   ].forEach(s => { const p = document.createElement('p'); p.textContent = s; notes.appendChild(p); });
 
   let raf = 0;

@@ -79,7 +79,7 @@
 <div class="tip sans" id="tip" aria-hidden="true"></div>
 
 <script src="streamgraph-2015/data.js"></script>
-<script src="data.js"></script>
+<script src="data-mean.js"></script>
 <script>
 (() => {
   const A = window.STREAM_2015, B = window.STREAM_DATA;
@@ -289,6 +289,10 @@
     'and zeros were stored as 0.1 %). The two datasets differ in images and sources, so differences between the panels ' +
     'mix real colour with how the images were collected: the 2026 prehistory images, for example, are photos of rock ' +
     'art, often grey stone. Example works in the tooltip come from the 2026 rebuild; the 2015 images are lost.',
+    'Here the 2026 panel uses the 2015 method, the mean RGB colour, so the two are comparable (the 2026 ' +
+    'streamgraph on its own page averages in HSV instead). It leaves out photos showing walls, rooms or people ' +
+    'around the work. Even so the 2026 colours are greyer: museum photographs with frames and true colour, ' +
+    'where the 2015 web images were often more saturated.',
   ].forEach(s => { const p = document.createElement('p'); p.textContent = s; notes.appendChild(p); });
 
   let raf = 0;

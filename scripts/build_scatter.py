@@ -1,7 +1,9 @@
-"""data/features/original.npz + data_manifest/images.csv -> viz/scatter-points.js, viz/scatter-meta.js
+"""data/features/colour.npz + data_manifest/images.csv -> viz/scatter-points.js, viz/scatter-meta.js
 
 The second 2015 visualization: every work placed by its mean colour, luminance
 (0.299 R + 0.587 G + 0.114 B) on x and red on y, as in the 2015 Data Visualization project.
+The mean RGB colour, after converting each image to sRGB; photos showing walls, rooms or people
+around the work (data_manifest/viz_exclude.csv) are left out.
 
 * scatter-points.js: per work its mean colour (r, g, b) and movement; small, drawn at once.
 * scatter-meta.js: per work a short title, author, licence and a compact image/page link; the
@@ -25,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from common.movements import ENGLISH, order  # noqa: E402
 from common.urls import compact  # noqa: E402
+from common.vizdata import load  # noqa: E402
 
 SEED = 2015
 
@@ -35,8 +38,7 @@ def short(s: str, n: int) -> str:
 
 
 def main():
-    with np.load(ROOT / "data/features/original.npz") as z:
-        label, ids, rgb = z["label"], z["id"], z["mean_rgb"].astype(np.float64)
+    label, ids, rgb = load("mean")
     meta = {r["id"]: r for r in csv.DictReader(open(ROOT / "data_manifest/images.csv", encoding="utf8"))}
     exclude = {line.split("#")[0].strip() for line in
                (ROOT / "viz/exclude_examples.txt").read_text(encoding="utf8").splitlines()} - {""}
@@ -47,7 +49,8 @@ def main():
     mi = {m: i for i, m in enumerate(movements)}
     c = np.clip(np.round(rgb[perm]), 0, 255).astype(int)
     points = {
-        "source": "Rebuilt 2026 dataset (Wikimedia Commons + Met open access): mean colour of each work.",
+        "source": "Rebuilt 2026 dataset (Wikimedia Commons + Met open access): mean colour of each work; "
+                  "photos showing walls, rooms or people around the work left out.",
         "movements": [{"id": m, "name": ENGLISH[m], "n": int((label == m).sum())} for m in movements],
         "r": c[:, 0].tolist(), "g": c[:, 1].tolist(), "b": c[:, 2].tolist(),
         "m": [mi[label[i]] for i in perm],

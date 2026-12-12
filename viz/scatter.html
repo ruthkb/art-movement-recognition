@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Every work by its colour: luminance against red</title>
+<meta name="color-scheme" content="light">
+<style>
+  :root { --paper: #f4f1ea; --plot: #e9e5dc; --ink: #1f1d1a; --ink-2: #5e5950; --ink-3: #8a847a; --rule: #d6d0c4; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink); }
+  body { font: 15px/1.5 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; padding: clamp(16px, 3vw, 40px); }
+  .sans { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { max-width: 72ch; }
+  h1 { font-size: clamp(22px, 2.6vw, 30px); line-height: 1.2; margin: 0 0 6px; font-weight: 600; letter-spacing: -0.01em; }
+  .lede { margin: 0 0 10px; color: var(--ink-2); }
+  nav { font-size: 13px; margin: 0 0 14px; }
+  nav a { color: var(--ink-2); margin-right: 14px; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 0 0 8px; font-size: 13px; }
+  .controls .sep { width: 1px; height: 22px; background: var(--rule); margin: 0 4px; }
+  .controls .status { color: var(--ink-2); }
+  button { font: inherit; font-size: 13px; color: var(--ink); background: transparent; border: 1px solid var(--rule); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+  button:hover { border-color: var(--ink-3); }
+  button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  button:focus-visible, a:focus-visible, canvas:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  button[hidden] { display: none; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; font-size: 12px; }
+  .chips button { font-size: 12px; padding: 3px 10px; }
+  .chips button .n { color: var(--ink-3); margin-left: 4px; font-variant-numeric: tabular-nums; }
+  .chips button[aria-pressed="true"] .n { color: #cfc9bd; }
+  #wrap { position: relative; }
+  canvas { display: block; width: 100%; touch-action: none; cursor: crosshair; border-radius: 6px; }
+  canvas.grabbing { cursor: grabbing; }
+  .tip { position: fixed; z-index: 10; pointer-events: none; width: 250px; background: #fffdf8; border: 1px solid var(--rule); border-radius: 10px; box-shadow: 0 8px 24px rgba(31,29,26,0.12); padding: 12px; font-size: 13px; line-height: 1.4; opacity: 0; transition: opacity 100ms ease-out; }
+  .tip.show { opacity: 1; }
+  .tip .head { display: flex; align-items: center; gap: 8px; }
+  .tip .sw { width: 22px; height: 22px; border-radius: 5px; box-shadow: 0 0 0 1px rgba(0,0,0,0.15); flex: none; }
+  .tip .mv { font-weight: 600; }
+  .tip .vals { color: var(--ink-2); font-variant-numeric: tabular-nums; font-size: 12px; }
+  .tip img { display: block; width: 100%; max-height: 160px; object-fit: contain; background: #ece8df; border-radius: 6px; margin-top: 8px; }
+  .tip .cap { margin-top: 6px; color: var(--ink-2); font-size: 12px; }
+  .tip .cap b { color: var(--ink); font-weight: 600; }
+  .tip .hint { margin-top: 6px; color: var(--ink-3); font-size: 11px; }
+  .notes { max-width: 76ch; margin-top: 14px; font-size: 13px; color: var(--ink-2); }
+  .notes p { margin: 0 0 6px; }
+  table { border-collapse: collapse; font-size: 13px; margin-top: 8px; width: 100%; max-width: 900px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--rule); }
+  th { font-weight: 600; color: var(--ink-2); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td i { display: inline-block; width: 28px; height: 14px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0,0,0,0.15); vertical-align: -2px; }
+  @media (prefers-reduced-motion: reduce) { .tip { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Every work by its colour</h1>
+  <p class="lede">Each of the works is one point in its own mean colour: luminance across, red up,
+    as in the 2015 scatterplot. Pick movements to bring them forward. Zoom with the buttons or
+    Ctrl + scroll, drag to move, hover for the work, click to open its source page.</p>
+</header>
+<nav class="sans"><a href="index.html">Streamgraph 2026</a><a href="compare.html">2015 and 2026 side by side</a><a href="streamgraph-2015/index.html">2015 streamgraph (port)</a></nav>
+
+<div class="controls sans" role="toolbar" aria-label="Chart controls">
+  <button id="btnChart" aria-pressed="true">Scatter</button>
+  <button id="btnTable" aria-pressed="false">Table</button>
+  <span class="sep" aria-hidden="true"></span>
+  <button id="btnThumbs" aria-pressed="false" hidden title="Draw each work as its own thumbnail (local atlas)">Thumbnails</button>
+  <button id="btnZoomIn" aria-label="Zoom in">+</button>
+  <button id="btnZoomOut" aria-label="Zoom out">−</button>
+  <button id="btnReset">Reset view</button>
+  <span class="status" id="status" aria-live="polite"></span>
+</div>
+<div class="chips sans" id="chips" role="group" aria-label="Movements"></div>
+
+<div id="chartView"><div id="wrap"><canvas id="c" tabindex="0" role="img"></canvas></div></div>
+<div id="tableView" hidden></div>
+<div class="notes sans" id="notes"></div>
+<div class="tip sans" id="tip" aria-hidden="true"></div>
+
+<script src="scatter-points.js"></script>
+<script>
+(() => {
+  const P = window.SCATTER_POINTS;
+  const N = P.r.length, MV = P.movements;
+  const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+  const tip = document.getElementById('tip'), status = document.getElementById('status');
+  const lum = new Float32Array(N), red = new Float32Array(N), col = new Array(N);
+  for (let i = 0; i < N; i++) {
+    lum[i] = 0.299 * P.r[i] + 0.587 * P.g[i] + 0.114 * P.b[i];
+    red[i] = P.r[i];
+    col[i] = `rgb(${P.r[i]},${P.g[i]},${P.b[i]})`;
+  }
+  let META = null, atlas = null, thumbs = false;
+  const selected = new Set();
+  const view = { k: 1, tx: 0, ty: 0 };
+  let L = null;                // layout of the last draw
+  let hoverI = -1;
+
+  // ---- layout and drawing -------------------------------------------------------------
+  function size() {
+    const w = canvas.parentElement.clientWidth;
+    const h = Math.round(Math.max(420, Math.min(w * 0.72, innerHeight * 0.8)));
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    canvas.style.height = h + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const m = { l: 54, r: 14, t: 12, b: 46 };
+    L = { w, h, m, pw: w - m.l - m.r, ph: h - m.t - m.b };
+  }
+  const sx = x => L.m.l + (x / 255) * L.pw * view.k + view.tx;
+  const sy = y => L.m.t + L.ph - (y / 255) * L.ph * view.k + view.ty;
+  const ix = px => ((px - L.m.l - view.tx) / (L.pw * view.k)) * 255;
+  const iy = py => ((L.m.t + L.ph + view.ty - py) / (L.ph * view.k)) * 255;
+
+  let grid = null;
+  const CELL = 14;
+  function draw() {
+    const { w, h, m, pw, ph } = L;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#e9e5dc';
+    ctx.fillRect(m.l, m.t, pw, ph);
+    // grid and ticks
+    ctx.font = '11px system-ui, -apple-system, "Segoe UI", sans-serif';
+    ctx.fillStyle = '#5e5950'; ctx.strokeStyle = '#d6d0c4'; ctx.lineWidth = 1;
+    const step = niceStep(255 / view.k);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (let v = Math.ceil(ix(m.l) / step) * step; v <= ix(m.l + pw); v += step) {
+      const x = Math.round(sx(v)) + 0.5;
+      ctx.beginPath(); ctx.moveTo(x, m.t); ctx.lineTo(x, m.t + ph); ctx.stroke();
+      ctx.fillText(String(Math.round(v)), x, m.t + ph + 5);
+    }
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (let v = Math.ceil(iy(m.t + ph) / step) * step; v <= iy(m.t); v += step) {
+      const y = Math.round(sy(v)) + 0.5;
+      ctx.beginPath(); ctx.moveTo(m.l, y); ctx.lineTo(m.l + pw, y); ctx.stroke();
+      ctx.fillText(String(Math.round(v)), m.l - 6, y);
+    }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.fillText('Luminance (0.299 R + 0.587 G + 0.114 B)', m.l + pw / 2, h - 6);
+    ctx.save(); ctx.translate(13, m.t + ph / 2); ctx.rotate(-Math.PI / 2); ctx.fillText('Red (R)', 0, 0); ctx.restore();
+
+    // points
+    ctx.save();
+    ctx.beginPath(); ctx.rect(m.l, m.t, pw, ph); ctx.clip();
+    const s = thumbs ? Math.min(96, 9 * Math.pow(view.k, 0.75)) : Math.max(2.5, 2.6 * Math.pow(view.k, 0.5));
+    const half = s / 2;
+    grid = new Map();
+    const any = selected.size > 0;
+    const passes = any ? [false, true] : [null];
+    for (const pass of passes) {
+      for (let i = 0; i < N; i++) {
+        const on = !any || selected.has(P.m[i]);
+        if (pass !== null && on !== pass) continue;
+        const x = sx(lum[i]), y = sy(red[i]);
+        if (x < m.l - s || x > m.l + pw + s || y < m.t - s || y > m.t + ph + s) continue;
+        if (pass === false) {          // not selected: a small grey mark underneath
+          ctx.fillStyle = 'rgba(138,132,122,0.28)';
+          ctx.fillRect(x - 1, y - 1, 2, 2);
+          continue;
+        }
+        if (thumbs && atlas) {
+          const cols = Math.ceil(Math.sqrt(N)), t = atlas.width / cols;
+          ctx.drawImage(atlas, (i % cols) * t, Math.floor(i / cols) * t, t, t, x - half, y - half, s, s);
+        } else {
+          ctx.fillStyle = col[i];
+          ctx.fillRect(x - half, y - half, s, s);
+        }
+        const key = `${Math.floor(x / CELL)},${Math.floor(y / CELL)}`;
+        let b = grid.get(key); if (!b) grid.set(key, b = []); b.push(i);
+      }
+    }
+    if (hoverI >= 0 && grid.size) {
+      const x = sx(lum[hoverI]), y = sy(red[hoverI]), r = Math.max(5, half + 3);
+      ctx.lineWidth = 2; ctx.strokeStyle = '#fffdf8';
+      ctx.strokeRect(x - r, y - r, 2 * r, 2 * r);
+      ctx.lineWidth = 1; ctx.strokeStyle = '#1f1d1a';
+      ctx.strokeRect(x - r - 1.5, y - r - 1.5, 2 * r + 3, 2 * r + 3);
+    }
+    ctx.restore();
+    L.s = s;
+  }
+  function niceStep(span) {
+    const raw = span / 5, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+    return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p;
+  }
+  let raf = 0;
+  const redraw = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); };
+
+  // ---- hover, tooltip, click -----------------------------------------------------------
+  function nearest(px, py) {
+    if (!grid) return -1;
+    const cx = Math.floor(px / CELL), cy = Math.floor(py / CELL);
+    const lim = Math.max(7, L.s / 1.3);
+    let best = -1, bd = lim * lim;
+    for (let gx = cx - 1; gx <= cx + 1; gx++) for (let gy = cy - 1; gy <= cy + 1; gy++) {
+      const b = grid.get(`${gx},${gy}`); if (!b) continue;
+      for (const i of b) {
+        const dx = sx(lum[i]) - px, dy = sy(red[i]) - py, d = dx * dx + dy * dy;
+        if (d <= bd) { bd = d; best = i; }      // later points are drawn on top: prefer them
+      }
+    }
+    return best;
+  }
+  function link(i) {
+    if (!META) return null;
+    const c = META.link[i];
+    if (!c) return null;
+    const T = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/', U = 'https://upload.wikimedia.org/wikipedia/commons/';
+    const page = name => 'https://commons.wikimedia.org/wiki/File:' + name;
+    const kind = c.slice(0, 2), rest = c.slice(2);
+    if (kind === 't:') { const name = rest.split('/')[2]; return { img: `${T}${rest}/250px-${name}`, page: page(name) }; }
+    if (kind === 'T:') return { img: T + rest, page: page(rest.split('/')[2]) };
+    if (kind === 'o:') return { img: U + rest, page: page(rest.split('/').pop()) };
+    if (kind === 'm:') { const [oid, url] = rest.split('|'); return { img: url, page: 'https://www.metmuseum.org/art/collection/search/' + oid }; }
+    return { img: rest, page: null };
+  }
+  let tipFor = -1;
+  function fillTip(i) {
+    tip.replaceChildren();
+    const head = document.createElement('div'); head.className = 'head';
+    const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = col[i];
+    const t = document.createElement('div');
+    const mv = document.createElement('div'); mv.className = 'mv'; mv.textContent = MV[P.m[i]].name;
+    const vals = document.createElement('div'); vals.className = 'vals';
+    vals.textContent = `luminance ${Math.round(lum[i])} · red ${red[i]} · rgb(${P.r[i]}, ${P.g[i]}, ${P.b[i]})`;
+    t.append(mv, vals); head.append(sw, t); tip.appendChild(head);
+    if (!META) {
+      const h = document.createElement('div'); h.className = 'hint'; h.textContent = 'Loading titles and images…';
+      tip.appendChild(h); return;
+    }
+    const l = link(i);
+    if (!l) {
+      const h = document.createElement('div'); h.className = 'hint'; h.textContent = 'Image not shown for this work.';
+      tip.appendChild(h); return;
+    }
+    const img = document.createElement('img'); img.alt = META.title[i]; img.referrerPolicy = 'no-referrer'; img.src = l.img;
+    const cap = document.createElement('div'); cap.className = 'cap';
+    const b = document.createElement('b'); b.textContent = META.title[i];
+    cap.append(b, document.createElement('br'), document.createTextNode(`${META.author[i]} · ${META.licences[META.licence[i]]}`));
+    const h = document.createElement('div'); h.className = 'hint'; h.textContent = 'Click to open the source page.';
+    tip.append(img, cap, h);
+  }
+  function placeTip(ev) {
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    let x = ev.clientX + 16, y = ev.clientY + 16;
+    if (x + w > innerWidth - 8) x = ev.clientX - w - 16;
+    if (y + h > innerHeight - 8) y = Math.max(8, innerHeight - h - 8);
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  }
+  function local(ev) { const r = canvas.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }
+
+  let drag = null;
+  canvas.addEventListener('pointerdown', ev => {
+    drag = { x: ev.clientX, y: ev.clientY, tx: view.tx, ty: view.ty, moved: false };
+    canvas.setPointerCapture(ev.pointerId);
+  });
+  canvas.addEventListener('pointermove', ev => {
+    if (drag) {
+      const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+      if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+      if (drag.moved) {
+        canvas.classList.add('grabbing'); tip.classList.remove('show'); hoverI = -1;
+        view.tx = drag.tx + dx; view.ty = drag.ty + dy; redraw(); return;
+      }
+    }
+    const [px, py] = local(ev);
+    const i = nearest(px, py);
+    if (i !== hoverI) { hoverI = i; redraw(); }
+    if (i < 0) { tip.classList.remove('show'); return; }
+    if (tipFor !== i || (META && tip.dataset.meta !== '1')) { fillTip(i); tipFor = i; tip.dataset.meta = META ? '1' : '0'; }
+    tip.classList.add('show'); placeTip(ev);
+  });
+  canvas.addEventListener('pointerup', ev => {
+    const wasDrag = drag && drag.moved;
+    drag = null; canvas.classList.remove('grabbing');
+    if (wasDrag) return;
+    const [px, py] = local(ev);
+    const i = nearest(px, py), l = i >= 0 ? link(i) : null;
+    if (l && l.page) window.open(l.page, '_blank', 'noopener');
+  });
+  canvas.addEventListener('pointerleave', () => { if (!drag) { hoverI = -1; tip.classList.remove('show'); redraw(); } });
+  let hintT = 0;
+  canvas.addEventListener('wheel', ev => {
+    if (!(ev.ctrlKey || ev.metaKey)) {        // let the page scroll; say how to zoom
+      clearTimeout(hintT); status.textContent = 'Hold Ctrl (⌘ on a Mac) and scroll to zoom';
+      hintT = setTimeout(syncChips, 1600); return;
+    }
+    ev.preventDefault();
+    const [px, py] = local(ev);
+    const k2 = Math.min(60, Math.max(1, view.k * Math.exp(-ev.deltaY * 0.0015)));
+    const X = (px - L.m.l - view.tx) / view.k, Y = (L.m.t + L.ph + view.ty - py) / view.k;
+    view.tx = px - L.m.l - X * k2; view.ty = py - L.m.t - L.ph + Y * k2; view.k = k2;
+    if (k2 === 1) { view.tx = 0; view.ty = 0; }
+    tip.classList.remove('show'); redraw();
+  }, { passive: false });
+  canvas.addEventListener('dblclick', () => resetView());
+  canvas.addEventListener('keydown', ev => {
+    const c = centre();
+    if (ev.key === '+' || ev.key === '=') zoomAt(c, 1.4);
+    else if (ev.key === '-') zoomAt(c, 1 / 1.4);
+    else if (ev.key === '0') resetView();
+    else if (ev.key.startsWith('Arrow')) {
+      const d = 40;
+      if (ev.key === 'ArrowLeft') view.tx += d; if (ev.key === 'ArrowRight') view.tx -= d;
+      if (ev.key === 'ArrowUp') view.ty += d; if (ev.key === 'ArrowDown') view.ty -= d;
+      redraw();
+    } else return;
+    ev.preventDefault();
+  });
+  function zoomAt([px, py], f) {
+    const k2 = Math.min(60, Math.max(1, view.k * f));
+    const X = (px - L.m.l - view.tx) / view.k, Y = (L.m.t + L.ph + view.ty - py) / view.k;
+    view.tx = px - L.m.l - X * k2; view.ty = py - L.m.t - L.ph + Y * k2; view.k = k2;
+    if (k2 === 1) { view.tx = 0; view.ty = 0; } redraw();
+  }
+  function resetView() { view.k = 1; view.tx = 0; view.ty = 0; redraw(); }
+  document.getElementById('btnReset').addEventListener('click', resetView);
+  const centre = () => [L.m.l + L.pw / 2, L.m.t + L.ph / 2];
+  document.getElementById('btnZoomIn').addEventListener('click', () => zoomAt(centre(), 1.6));
+  document.getElementById('btnZoomOut').addEventListener('click', () => zoomAt(centre(), 1 / 1.6));
+
+  // ---- movement filter -----------------------------------------------------------------
+  const chips = document.getElementById('chips');
+  const allBtn = document.createElement('button');
+  allBtn.textContent = 'All movements'; allBtn.setAttribute('aria-pressed', 'true');
+  chips.appendChild(allBtn);
+  const mvBtns = MV.map((mv, j) => {
+    const b = document.createElement('button'); b.setAttribute('aria-pressed', 'false');
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = mv.n.toLocaleString('en-US');
+    b.append(document.createTextNode(mv.name), n);
+    b.addEventListener('click', () => {
+      if (selected.has(j)) selected.delete(j); else selected.add(j);
+      syncChips(); redraw();
+    });
+    chips.appendChild(b); return b;
+  });
+  allBtn.addEventListener('click', () => { selected.clear(); syncChips(); redraw(); });
+  function syncChips() {
+    allBtn.setAttribute('aria-pressed', String(selected.size === 0));
+    mvBtns.forEach((b, j) => b.setAttribute('aria-pressed', String(selected.has(j))));
+    const n = [...selected].reduce((s, j) => s + MV[j].n, 0);
+    status.textContent = selected.size ? `${n.toLocaleString('en-US')} works in ${selected.size} movement${selected.size > 1 ? 's' : ''} in front` : '';
+  }
+
+  // ---- thumbnails (local atlas, only if present) -------------------------------------------
+  const btnThumbs = document.getElementById('btnThumbs');
+  const a = new Image();
+  a.onload = () => { atlas = a; btnThumbs.hidden = false; };
+  a.src = 'local/atlas.jpg';
+  btnThumbs.addEventListener('click', () => {
+    thumbs = !thumbs; btnThumbs.setAttribute('aria-pressed', String(thumbs)); redraw();
+  });
+
+  // ---- table view ------------------------------------------------------------------------
+  const btnChart = document.getElementById('btnChart'), btnTable = document.getElementById('btnTable');
+  const chartView = document.getElementById('chartView'), tableView = document.getElementById('tableView');
+  const median = arr => { const s = Float32Array.from(arr).sort(); const h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
+  function buildTable() {
+    const t = document.createElement('table');
+    const cap = document.createElement('caption'); cap.style.textAlign = 'left'; cap.style.marginBottom = '6px';
+    cap.textContent = 'Per movement: number of works, median luminance and median red (0–255), and the average of the works’ mean colours.';
+    t.appendChild(cap);
+    const head = t.createTHead().insertRow();
+    [['Movement', ''], ['Works', 'num'], ['Median luminance', 'num'], ['Median red', 'num'], ['Average colour', '']].forEach(([h, c]) => {
+      const th = document.createElement('th'); th.textContent = h; if (c) th.className = c; head.appendChild(th);
+    });
+    const body = t.createTBody();
+    MV.forEach((mv, j) => {
+      const idx = []; for (let i = 0; i < N; i++) if (P.m[i] === j) idx.push(i);
+      const avg = ['r', 'g', 'b'].map(c => Math.round(idx.reduce((s, i) => s + P[c][i], 0) / idx.length));
+      const r = body.insertRow();
+      r.insertCell().textContent = mv.name;
+      [mv.n.toLocaleString('en-US'), Math.round(median(idx.map(i => lum[i]))), Math.round(median(idx.map(i => red[i])))].forEach(v => {
+        const c = r.insertCell(); c.className = 'num'; c.textContent = String(v);
+      });
+      const c = r.insertCell(); const sw = document.createElement('i'); sw.style.background = `rgb(${avg})`;
+      c.append(sw, document.createTextNode(` rgb(${avg.join(', ')})`));
+    });
+    tableView.replaceChildren(t);
+  }
+  function setView(table) {
+    btnChart.setAttribute('aria-pressed', String(!table)); btnTable.setAttribute('aria-pressed', String(table));
+    chartView.hidden = table; tableView.hidden = !table; chips.style.visibility = table ? 'hidden' : '';
+    if (table && !tableView.firstChild) buildTable();
+    if (!table) { size(); draw(); }
+  }
+  btnChart.addEventListener('click', () => setView(false));
+  btnTable.addEventListener('click', () => setView(true));
+
+  canvas.setAttribute('aria-label', `Scatterplot of ${N.toLocaleString('en-US')} works in ${MV.length} art movements, ` +
+    'each placed by the luminance and the red of its mean colour. The Table button summarises it per movement.');
+  const notes = document.getElementById('notes');
+  [
+    `${N.toLocaleString('en-US')} works in ${MV.length} movements, from Wikimedia Commons and the Met's open access. ` +
+    'Mean colour is of the whole image, frame and background included. Red and luminance are strongly related, so the ' +
+    'works lie along a diagonal; a point above it is redder than its brightness alone would make it.',
+    'In 2015 the same plot drew all 38,833 images as 10 × 10 px thumbnails; it was too heavy for the browser and only a ' +
+    'screenshot was published. Here the works are drawn on a canvas. The "Thumbnails" view appears only on a computer ' +
+    'that has built the local atlas (scripts/build_scatter_atlas.py), because the images themselves are not published.',
+  ].forEach(s => { const p = document.createElement('p'); p.textContent = s; notes.appendChild(p); });
+
+  addEventListener('resize', () => { size(); redraw(); });
+  size(); draw();
+
+  // titles and image links: loaded after the first draw
+  const sm = document.createElement('script');
+  sm.src = 'scatter-meta.js';
+  sm.onload = () => { META = window.SCATTER_META; tipFor = -1; };
+  document.body.appendChild(sm);
+})();
+</script>
+</body>
+</html>

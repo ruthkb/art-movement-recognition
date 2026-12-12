@@ -15,3 +15,6 @@ results/_*.log
 
 # Local tooling (preview server config)
 .claude/
+
+# Local-only thumbnail atlas for viz/scatter.html (a collage of the images: not published)
+viz/local/

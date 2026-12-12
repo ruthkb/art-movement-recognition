@@ -24,22 +24,12 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from common.movements import ENGLISH, order  # noqa: E402
+from common.urls import small_url  # noqa: E402
 
 LEVELS = 8  # 8 x 8 x 8 = 512 colours
 # Hex spelling of the 8 levels, as in the 2015 palette (viz/streamgraph-2015/data.csv), so the
 # colour keys of both years match: 0xda for 218, not 0xdb.
 LEVEL_HEX = ["00", "24", "49", "6d", "92", "b6", "da", "ff"]
-
-
-def small_url(r: dict) -> str:
-    """A ~250 px image for the tooltip (Commons thumbnail sizes are standard widths)."""
-    u = r["image_url"].split("?")[0]
-    if "thumb.wikimedia.org" in u and "/500px-" in u:
-        return u.replace("/500px-", "/250px-")
-    if "upload.wikimedia.org" in u and int(r["width"] or 0) > 250:
-        path = u.split("/wikipedia/commons/", 1)[1]
-        return f"https://thumb.wikimedia.org/wikipedia/commons/thumb/{path}/250px-{path.rsplit('/', 1)[1]}"
-    return u
 
 
 def main():

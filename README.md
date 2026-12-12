@@ -32,7 +32,7 @@ where each detail comes from and which ones had to be assumed.
 | [`scripts/`](scripts/) | Build the image manifest, download thumbnails, extract features, write the comparison |
 | [`data_manifest/`](data_manifest/) | The 2015 artist list, the 2026 image list with authors and licences, the split, how the source was chosen |
 | [`results/`](results/) | The numbers and the per-image predictions ([COMPARISON.md](results/COMPARISON.md)) |
-| [`viz/`](viz/) | The 2015 colour streamgraph: the original page ported with its 2015 data, a 2026 recreation, and both side by side |
+| [`viz/`](viz/) | The 2015 colour charts: the streamgraph (the original page ported with its 2015 data, a 2026 recreation, both side by side) and the scatterplot of every work by its colour |
 | [`METHOD.md`](METHOD.md) | The 2015 method, reconstructed, and what the surviving SVM models add |
 
 ## The method in one paragraph
@@ -141,6 +141,12 @@ themselves. The 2015 page and its data survived, so there are three pages in [`v
 - [the 2026 recreation](viz/index.html) from the rebuilt dataset;
 - [both side by side](viz/compare.html) on the 18 shared movements, with linked hover.
 
+The second 2015 chart, a scatterplot of every image by its mean colour (luminance against red),
+drawn with the images themselves as thumbnails, was too heavy for the browser and survives only as
+a screenshot. [`viz/scatter.html`](viz/scatter.html) redraws it from the 2026 dataset: every work
+a point in its own colour, with the image on hover. A thumbnail view, as in 2015, works on a
+computer that has the images (it is built locally and not published).
+
 Details, and what the 2015 code and data showed, in [`viz/README.md`](viz/README.md).
 
 ## How to run
@@ -190,11 +196,14 @@ python -m venv .venv
    .venv\Scripts\python -I scripts/compare.py
    ```
 
-6. The streamgraphs' data (`viz/data.js`, `viz/streamgraph-2015/data.js`):
+6. The charts' data (`viz/data.js`, `viz/streamgraph-2015/data.js`, `viz/scatter-*.js`), and,
+   optionally, the local thumbnail atlas for the scatterplot:
 
    ```powershell
    .venv\Scripts\python -I scripts/build_streamgraph.py
    .venv\Scripts\python -I scripts/build_streamgraph_2015.py
+   .venv\Scripts\python -I scripts/build_scatter.py
+   .venv\Scripts\python -I scripts/build_scatter_atlas.py
    ```
 
 ## Layout
@@ -204,11 +213,11 @@ original/descriptors.py    BIC (log-compressed, as in 2015) and Unser, plus the 
 original/train_eval.py     bagging, the seven SVMs, V1 and V2, the two-movement test
 modern/embed.py            SigLIP 2 image and prompt embeddings (resumable)
 modern/probe.py            zero-shot and linear probe on the same split
-common/                    movement names and prompts, polite HTTP
+common/                    movement names and prompts, polite HTTP, title and URL helpers
 scripts/                   manifest, download, features, comparison, coverage report
 data_manifest/             artists_2015.csv, images.csv, split.csv, SOURCES.md
 results/                   *.json, per-image predictions, COMPARISON.md
-viz/                       the colour streamgraphs: 2015 port, 2026 recreation, comparison
+viz/                       the colour charts: streamgraphs (2015 port, 2026, comparison), scatterplot
 data/                      images and features (git-ignored)
 ```
 

@@ -16,8 +16,8 @@ export default {
   id: 'cloud',
   async mount(ctx) {
     const { slots, port, data, t, fmt, options, state, say, signal } = ctx;
-    const [works, info, bins] = await Promise.all([data.works(), data.clouds(), data.bin('cloud_bins.bin')]);
-    const movements = works.movements, byId = new Map(movements.map((m) => [m.id, m]));
+    const [info, bins] = await Promise.all([data.clouds(), data.bin('cloud_bins.bin')]);
+    const movements = info.list ?? (await data.works()).movements, byId = new Map(movements.map((m) => [m.id, m]));
     const name = (id) => byId.get(id)[ctx.lang];
     const valid = (id, or) => (byId.has(id) ? id : or);
     let a = valid(state.get('a'), 'impressionism'), b = valid(state.get('b'), 'baroque');

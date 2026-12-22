@@ -12,6 +12,7 @@ a white book that scrolls; that one is in the history, commit `ecfb99a`.
 ```powershell
 $env:ART_DATA = "<path to>\data"
 python -I ..\scripts\atlas\build_sample.py   # sample data -> public/data/ (git-ignored)
+python -I ..\scripts\atlas\export_cloud.py   # the real clouds of the 29 movements, over the sample ones
 npm install
 npm run dev                                  # http://localhost:8795
 npm test                                     # OKLab against its published values

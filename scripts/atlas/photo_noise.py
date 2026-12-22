@@ -1,12 +1,12 @@
 """How much does colour change just because the same work was photographed twice?
 
 Takes the works found both in the 2026 comparison set (Commons, the Met) and in WikiArt
-(find_duplicates.py: correlation >= 0.98, or >= 0.94 with the same artist) and compares the two
-photographs. It sets the floor below which a colour difference in the Atlas means nothing, and
+(verify_duplicates.py: same fine lightness structure, correlation >= 0.6, and same artist; its
+colour test is not used, or the answer would be built in) and compares the two photographs. It sets the floor below which a colour difference in the Atlas means nothing, and
 the bias between sources, which matters because most of the 20th century comes from WikiArt.
 
-The pairs are found by lightness pattern, so pairs photographed very differently are missed: the
-real noise is somewhat larger than printed here.
+Pairs whose lightness pattern was photographed very differently are missed: the real noise is
+somewhat larger than printed here.
 
     python -I scripts/atlas/photo_noise.py
 """
@@ -22,8 +22,8 @@ ATLAS = ROOT / "data/atlas"
 
 
 def main():
-    with np.load(ATLAS / "pairs.npz") as z:
-        ids, src, i, j, c, same = (z[k] for k in ("id", "source", "i", "j", "corr", "same_artist"))
+    with np.load(ATLAS / "repeats.npz") as z:
+        ids, src, i, j, c, same = (z[k] for k in ("id", "source", "i", "j", "detail", "same_artist"))
     at = {x: k for k, x in enumerate(ids)}
     stats, H = np.zeros((len(ids), 6), np.float32), [None] * 2
     rows = [None] * 2
@@ -36,7 +36,7 @@ def main():
     b = np.arange(20480)  # overlap on a grid twice as coarse, so a tiny shift is not a miss
     G = sp.csr_matrix((np.ones(20480, np.float32), (b, (b // 1024 // 2) * 256 + (b // 32 % 32 // 2) * 16 + b % 32 // 2)))
     H = [h @ G for h in H]
-    m = (src[i] == 0) & (src[j] == 2) & ((c >= .98) | (same & (c >= .94)))
+    m = (src[i] == 0) & (src[j] == 2) & same & (c >= .6)
     i, j, c = i[m], j[m], c[m]
     order = np.argsort(-c)  # best match first, each work used once
     i, j = i[order], j[order]

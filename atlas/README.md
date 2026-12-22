@@ -13,6 +13,7 @@ a white book that scrolls; that one is in the history, commit `ecfb99a`.
 $env:ART_DATA = "<path to>\data"
 python -I ..\scripts\atlas\build_sample.py   # sample data -> public/data/ (git-ignored)
 python -I ..\scripts\atlas\export_cloud.py   # the real clouds of the 29 movements, over the sample ones
+python -I ..\scripts\atlas\harmony\build.py  # the pairs of colours, for the Harmony room
 npm install
 npm run dev                                  # http://localhost:8795
 npm test                                     # OKLab against its published values
@@ -35,7 +36,7 @@ points. In the console, `await atlas.stage.measure(60)` gives the time per frame
 | `src/core/oklab.js` | OKLab, and plain colour names |
 | `src/core/controls.js` | form controls, tooltip, pointer and keyboard gestures |
 | `src/core/text.js` | every string, Portuguese and English |
-| `src/rooms/<room>/` | `cloud` and `galaxy` work; `harmony`, `elements`, `origin` are placeholders |
+| `src/rooms/<room>/` | `cloud`, `galaxy`, `harmony` and `origin` work; `elements` is a placeholder |
 | `src/main.js`, `src/style.css` | the page around the rooms: layout, type, navigation |
 
 A session that builds a room replaces `src/rooms/<room>/index.js` and adds its strings to

@@ -18,3 +18,9 @@ results/_*.log
 
 # Local-only thumbnail atlas for viz/scatter.html (a collage of the images: not published)
 viz/local/
+
+# atlas/: dependencies, build output and sample or real data (scripts/atlas/build_sample.py)
+atlas/node_modules/
+atlas/dist/
+atlas/.cache/
+atlas/public/data/

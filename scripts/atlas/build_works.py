@@ -13,6 +13,9 @@ mirror), and settles for each work:
 * year      Wikidata, the Met, Commons or WikiArt, with `year_precision`: year, circa, decade,
             century. Decades and centuries are given by their middle. Contradictory dates (over
             30 years apart) and impossible ones are left empty;
+* medium    painting (with watercolour, pastel and fresco), drawing, print or other, from Wikidata's
+            type of the work or WikiArt's genre; "" when neither says. The colour of a drawing or
+            a print is mostly its paper: measure colour on `painting` and "" only;
 * flags     `left_out` photos of walls, rooms and people (data_manifest/viz_exclude.csv; the
             wider set is not screened yet), `grey` for images without colour, which may be
             black-and-white photographs of paintings: leave them out of colour measurements.
@@ -42,6 +45,17 @@ FREE = {"Public domain", "CC0", "CC0 (Met Open Access)", "No restrictions", "PDM
 GREY = 0.012  # 90th percentile of OKLab chroma
 PLACES = ("1 - ", "2 - ", "28 - ")  # grouped by country or culture in 2015, not by artist
 YEAR = re.compile(r"(?<!\d)(1[0-9]{3}|20[0-2][0-9])(?!\d)")
+# Wikidata types, in the order they are tried: a "painting + drawing" counts as a painting
+MEDIUM = (
+    ("painting", {"Q3305213", "Q18761202", "Q12043905", "Q22669139", "Q15727816", "Q1964917"}),
+    ("print", {"Q11060274", "Q18218093", "Q18219090", "Q15123870", "Q18396864", "Q18887969", "Q23657385",
+               "Q23657281", "Q21647744", "Q21648161", "Q429785"}),
+    ("drawing", {"Q93184", "Q19828370", "Q2647254", "Q1363377", "Q482919"}),
+)
+UNSAID = {"Q838948", "Q18835733"}  # "work of art" and the like say nothing about the medium
+WA_MEDIUM = {"sketch and study": "drawing", "caricature": "drawing", "illustration": "other", "design": "other",
+             "poster": "print", "advertisement": "print", "calligraphy": "other", "tessellation": "print",
+             "yakusha-e": "print", "bijinga": "print", "None": "", "": ""}
 RANK = {"year": 0, "circa": 1, "decade": 2, "century": 3}
 
 
@@ -109,6 +123,15 @@ def from_met(b: str, e: str) -> list[tuple[int, str]]:
 def from_wikiart(t: str) -> list[tuple[int, str]]:
     y = YEAR.findall(t or "")
     return [(int(y[0]), "circa" if t.startswith("c.") else "year")] if y else []
+
+
+def medium(types: set[str], genre: str | None) -> str:
+    for name, qs in MEDIUM:
+        if types & qs:
+            return name
+    if types - UNSAID:
+        return "other"
+    return "" if genre is None else WA_MEDIUM.get(genre, "painting")
 
 
 # ------------------------------------------------------------------ main
@@ -188,7 +211,7 @@ def main():
 
     # ---- movement, dates and the rest, using every copy of the work
     wd = defaultdict(list)
-    genres = {}
+    genres, types = {}, defaultdict(set)
     with open(ATLAS / "works_wikidata.jsonl", encoding="utf8") as f:
         import hashlib
         for x in f:
@@ -197,6 +220,7 @@ def main():
                 i = "c" + hashlib.sha1(r["file"].encode("utf8")).hexdigest()[:12]
                 wd[i] += r["dates"]
                 genres.setdefault(i, r["genres"])
+                types[i].update(r["types"])
     other = {r["id"]: r for r in rows(ATLAS / "dates_other.csv")}
     out = {r["id"] for r in rows(ROOT / "data_manifest/viz_exclude.csv")}
     left = [i in out for i in ids.tolist()]
@@ -228,6 +252,7 @@ def main():
             "id": i, "source": src[h], "copies": len(g), "title": (r or wa.get(i))["title"].strip(), "artist": artist[h],
             "group": r["group"] if r and mv.startswith(PLACES) else "", "movement": mv, "movement_by": by if mv else "",
             "style": style if style != "None" else "", "genre": (genres.get(i) or [ws[0]["genre"] if ws else ""])[0],
+            "medium": medium(set().union(*(types.get(ids[t], ()) for t in opened)), ws[0]["genre"] or "" if ws else None),
             "year": year, "year_precision": prec if year is not None else "",
             "licence": r["licence"] if r else "", "link": r["page_url"] if r else "",
             "show_image": bool(r and r["licence"] in FREE), "left_out": left[h], "grey": bool(stats[h, 3] < GREY),

@@ -1,4 +1,4 @@
-// What a room is, and what it gets. Both visual directions host rooms through this interface, so
+// What a room is, and what it gets. The page hosts rooms through this interface, so
 // a room is written once and later sessions work inside one folder of src/rooms/ only.
 //
 //   export default {
@@ -12,7 +12,7 @@
 // ctx.port       this room's port to the single WebGL stage (core/stage.js)
 // ctx.data       loader for the data contract (core/data.js)
 // ctx.t, ctx.fmt text in the page's language, and number formats (core/text.js)
-// ctx.options    how the direction wants this room, e.g. { layout: 'pair' }
+// ctx.options    how the page wants this room, e.g. { inset } (src/main.js)
 // ctx.state      get(key), set({ key: value }): kept in the address, so a view can be shared
 // ctx.from       null, or { room, …handoff } from the room just left, to continue its movement
 // ctx.say(text)  tells screen readers what changed

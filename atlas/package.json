@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Atlas crom\u00c3\u00a1tico: an interactive atlas of colour in art, built to static files.",
+  "description": "Atlas cromático: an interactive atlas of colour in art, built to static files.",
   "scripts": {
     "dev": "vite --port 8795 --strictPort",
     "build": "vite build",
@@ -11,7 +11,6 @@
     "test": "node --test"
   },
   "dependencies": {
-    "@fontsource-variable/commissioner": "^5.3.1",
     "@fontsource-variable/martian-grotesk": "^5.2.1",
     "d3": "^7.9.2",
     "three": "^0.188.0"

@@ -1,4 +1,4 @@
-// Small DOM helpers and form controls. Each direction styles them; the markup is shared. All text
+// Small DOM helpers and form controls. src/style.css styles them. All text
 // goes in as text nodes: titles and names come from outside sources.
 
 /** h('button.small', { onclick, 'aria-label': '…' }, 'Text', child) */
@@ -39,7 +39,6 @@ export function segmented({ label, value, options, onChange }) {
       type: 'radio', name, value: o.value, checked: o.value === value, onchange: () => onChange(o.value),
     }), h('span', null, o.label)))));
   el.set = (v) => { for (const i of el.querySelectorAll('input')) i.checked = i.value === v; };
-  el.relabel = (labels) => el.querySelectorAll('span').forEach((s, i) => { s.textContent = labels[i]; });
   return el;
 }
 
@@ -85,9 +84,8 @@ export function tip(host) {
 /**
  * Pointer, wheel and keyboard input on a figure, as three plain gestures.
  *   drag(dx, dy, event)  zoom(factor, x, y)  tap(x, y)  hover(x, y) or hover(null)  key(event) -> true if used
- * wheel: 'always' where the figure is the whole page, 'ctrl' where the page scrolls.
  */
-export function gestures(el, { drag, zoom, tap, hover, key, wheel = 'always', signal }) {
+export function gestures(el, { drag, zoom, tap, hover, key, signal }) {
   const down = new Map();
   let moved = 0, spread = 0;
   const at = (e) => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
@@ -126,7 +124,7 @@ export function gestures(el, { drag, zoom, tap, hover, key, wheel = 'always', si
   on('pointercancel', up);
   on('pointerleave', () => hover?.(null));
   on('wheel', (e) => {
-    if (onUi(e) || (wheel === 'ctrl' && !e.ctrlKey)) return;
+    if (onUi(e)) return;
     e.preventDefault();
     zoom?.(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0016)), ...at(e));
   }, { passive: false });

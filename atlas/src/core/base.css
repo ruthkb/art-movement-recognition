@@ -1,4 +1,4 @@
-/* Structure and accessibility shared by both directions. No colour, no type. */
+/* Structure and accessibility under src/style.css. No colour, no type. */
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; }

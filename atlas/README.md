@@ -3,10 +3,9 @@
 An interactive atlas of colour in art. Vite, plain ES modules, Three.js and D3; it builds to static
 files with relative paths.
 
-Two visual directions exist side by side until one is chosen: `cabine.html` (one screen, neutral
-grey, the 3D fills it) and `pranchas.html` (a white book that scrolls, the 3D lies on the page).
-They share the rooms and the core. To keep one, delete the other's page, its folder in
-`src/directions/`, its line in `vite.config.js`, and make the remaining page `index.html`.
+The page is a viewing booth for colour: one screen, a neutral ground the visitor sets (dark, mid or
+light), the 3D filling it and the text over it. It was chosen on 2026-12-22 over a second direction,
+a white book that scrolls; that one is in the history, commit `ecfb99a`.
 
 ## Run
 
@@ -36,11 +35,11 @@ points. In the console, `await atlas.stage.measure(60)` gives the time per frame
 | `src/core/controls.js` | form controls, tooltip, pointer and keyboard gestures |
 | `src/core/text.js` | every string, Portuguese and English |
 | `src/rooms/<room>/` | `cloud` and `galaxy` work; `harmony`, `elements`, `origin` are placeholders |
-| `src/directions/<name>/` | the page around the rooms: layout, type, navigation |
+| `src/main.js`, `src/style.css` | the page around the rooms: layout, type, navigation |
 
 A session that builds a room replaces `src/rooms/<room>/index.js` and adds its strings to
 `text.js`. It fills `ctx.slots` (heading, lead, controls, figure, reading, note) and does not
-style them: the direction does. `slots.reading` must give the figure's facts as text.
+style them: `src/style.css` does. `slots.reading` must give the figure's facts as text.
 
 ## Data
 

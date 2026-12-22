@@ -1,8 +1,6 @@
 // Room 2. Who stands close to whom, and by which criterion? The same works, arranged by colour
 // and by SigLIP 2, moving between the two without losing sight of any of them.
 //
-// options.wheel   'always' | 'ctrl'
-// options.scrub   true: a slider between the two criteria, besides the two buttons
 // options.start   id of a work to open with (or null)
 // options.inset   (width, height) -> [top, right, bottom, left] pixels kept free of the map
 
@@ -45,7 +43,7 @@ export default {
     const criterion = segmented({
       label: t('galaxy.by'), value: by, options: ['color', 'siglip'].map((v) => ({ value: v, label: t(`galaxy.${v}`) })), onChange: (v) => arrange(v),
     });
-    const slider = options.scrub ? range({ label: t('galaxy.morph'), from: t('galaxy.colorShort'), to: t('galaxy.siglipShort'), value: at, onInput: scrub }) : null;
+    const slider = range({ label: t('galaxy.morph'), from: t('galaxy.colorShort'), to: t('galaxy.siglipShort'), value: at, onInput: scrub });
     const filter = select({
       label: t('galaxy.movement'), value: only < 0 ? '' : works.movements[only].id,
       options: [{ value: '', label: t('galaxy.all') }, ...works.movements.map((m) => ({ value: m.id, label: `${m[ctx.lang]} (${fmt.int(m.works)})` }))],
@@ -86,7 +84,7 @@ export default {
     };
 
     // ---- moving between criteria
-    function setAt(v) { at = v; if (map) map.uniforms.t.value = v; tree = null; slider?.set(v); }
+    function setAt(v) { at = v; if (map) map.uniforms.t.value = v; tree = null; slider.set(v); }
     let trip = 0, arriving = null;
     async function arrange(v) {
       if (arriving) await arriving;
@@ -204,7 +202,7 @@ export default {
       port.invalidate();
     }
     gestures(slots.figure, {
-      signal, wheel: options.wheel,
+      signal,
       drag: (dx, dy) => { view.x -= dx / frame.kx / view.zoom; view.y += dy / frame.ky / view.zoom; port.invalidate(); },
       zoom: zoomAt,
       tap: (x, y) => { hint.hide(); choose(pick(x, y, 22)); },
@@ -240,7 +238,7 @@ export default {
         const was = new Uint8Array(n), begin = Float32Array.from(xy[by]);
         for (let i = 0; i < n; i++) {
           const side = works.movement[i] === ids[0] ? 'a' : works.movement[i] === ids[1] ? 'b' : null;
-          const p = side && (cloud.project[side] ?? cloud.project.a);
+          const p = side && cloud.project[side];
           if (!p) continue;
           const [u, v] = p(lab[i * 3], lab[i * 3 + 1], lab[i * 3 + 2]);
           begin.set(toWorld(u * port.width, v * port.height), i * 2);

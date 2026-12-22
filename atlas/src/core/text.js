@@ -2,7 +2,6 @@
 
 const PT = {
   title: 'Atlas cromático',
-  tagline: 'O que a cor média de um quadro não conta',
   rooms: { cloud: 'Nuvem', galaxy: 'Galáxia', harmony: 'Harmonias', elements: 'Elementos', origin: 'Origem' },
   questions: {
     cloud: 'O que um movimento usa mais que outro?',
@@ -39,7 +38,7 @@ const PT = {
     lead: 'Para {a} ter as cores de {b}, {tv} dos pixels teriam de mudar de cor. Entre duas metades dos próprios artistas de cada movimento, em média, seriam {own}.',
     leadSame: 'Escolha dois movimentos diferentes para ver o que os separa.',
     show: 'Mostrar', difference: 'Diferença', whole: 'Nuvem inteira',
-    side: 'Lado', more: 'Mais em {m}',
+    more: 'Mais em {m}',
     sample: '{works} obras, {artists} artistas', sampleOne: '{works} obras, 1 artista',
     figure: 'Nuvem de cores em 3D, no espaço OKLab. Setas giram, mais e menos aproximam, zero volta ao início. A lista de cores traz os mesmos números.',
     size: 'A área de cada ponto é a diferença: quanto da pintura de um movimento tem aquela cor a mais que a do outro.',
@@ -73,7 +72,6 @@ const PT = {
 
 const EN = {
   title: 'Atlas cromático',
-  tagline: 'What a painting’s mean colour does not tell',
   rooms: { cloud: 'Cloud', galaxy: 'Galaxy', harmony: 'Harmonies', elements: 'Elements', origin: 'Origin' },
   questions: {
     cloud: 'What does one movement use more than another?',
@@ -110,7 +108,7 @@ const EN = {
     lead: 'For {a} to have the colours of {b}, {tv} of its pixels would have to change colour. Between two halves of each movement’s own artists it would be {own} on average.',
     leadSame: 'Choose two different movements to see what sets them apart.',
     show: 'Show', difference: 'Difference', whole: 'Whole cloud',
-    side: 'Side', more: 'More in {m}',
+    more: 'More in {m}',
     sample: '{works} works, {artists} artists', sampleOne: '{works} works, 1 artist',
     figure: 'Colour cloud in 3D, in OKLab space. Arrows turn it, plus and minus zoom, zero goes back. The list of colours has the same numbers.',
     size: 'The area of each dot is the difference: how much more of one movement’s painting has that colour than the other’s.',

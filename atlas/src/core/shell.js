@@ -1,4 +1,4 @@
-// What both visual directions need before their own layout: language, data, stage, live region.
+// What the page needs before its layout: language, data, stage, live region.
 import { h } from './controls.js';
 import { createData, syntheticData } from './data.js';
 import { createStage } from './stage.js';

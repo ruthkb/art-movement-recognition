@@ -1,11 +1,8 @@
 // Room 1. What does one movement use more than another? It opens on the difference; the raw
 // clouds, which overlap heavily, are one control away.
 //
-// options.layout  'pair'    both sides at once, each in its own frame, turning together
-//                 'single'  one frame, and a control for which side it shows
-// options.heading 'ask'     the question, with the movements as pickers inside the sentence
-//                 'minus'   the two movements as a subtraction
-// options.wheel   'always' | 'ctrl'
+// Both sides show at once, each in its own frame, turning together.
+// options.inset   (width, height, rect) -> [top, right, bottom, left] pixels kept free of the cloud
 
 import { button, gestures, h, segmented, select, tip, zoomers } from '../../core/controls.js';
 import { colourName, cssColour } from '../../core/oklab.js';
@@ -24,35 +21,25 @@ export default {
     const name = (id) => byId.get(id)[ctx.lang];
     const valid = (id, or) => (byId.has(id) ? id : or);
     let a = valid(state.get('a'), 'impressionism'), b = valid(state.get('b'), 'baroque');
-    let whole = state.get('show') === 'whole', side = state.get('side') === 'b' ? 'b' : 'a';
-    const pair = options.layout === 'pair';
+    let whole = state.get('show') === 'whole';
 
     // ---- heading and controls
     const picks = movements.map((m) => ({ value: m.id, label: m[ctx.lang] }));
     const pickA = select({ label: t('cloud.pickA'), value: a, options: picks, onChange: (v) => change(v, b) });
     const pickB = select({ label: t('cloud.pickB'), value: b, options: picks, onChange: (v) => change(a, v) });
-    if (options.heading === 'minus') {
-      slots.heading.classList.add('minus');
-      slots.heading.append(h('span.term', null, pickA), h('span.sign', { role: 'img', 'aria-label': ctx.lang === 'pt' ? 'menos' : 'minus' }, '−'), h('span.term', null, pickB));
-    } else {
-      const [x, y, z] = t('cloud.ask');
-      slots.heading.append(x, pickA, y, pickB, z);
-    }
+    const [before, between, after] = t('cloud.ask');
+    slots.heading.append(before, pickA, between, pickB, after);
     const show = segmented({
       label: t('cloud.show'), value: whole ? 'whole' : 'diff',
       options: [{ value: 'diff', label: t('cloud.difference') }, { value: 'whole', label: t('cloud.whole') }],
       onChange: (v) => { whole = v === 'whole'; state.set({ show: whole ? 'whole' : null }); retarget(); },
     });
-    const which = pair ? null : segmented({
-      label: t('cloud.side'), value: side, options: [{ value: 'a', label: '' }, { value: 'b', label: '' }],
-      onChange: (v) => { side = v; state.set({ side: v === 'b' ? 'b' : null }); retarget(); },
-    });
-    slots.controls.append(...[which, show, zoomers(t, (k) => zoom(k)), button(t('resetView'), () => home())].filter(Boolean));
+    slots.controls.append(show, zoomers(t, (k) => zoom(k)), button(t('resetView'), () => home()));
     const size = h('p'), few = h('p.few');
     slots.note.append(size, h('p', null, t('cloud.weights')), h('p', null, t('cloud.spread')), few);
 
     // ---- figure
-    const sides = (pair ? ['a', 'b'] : ['one']).map((id) => {
+    const sides = ['a', 'b'].map((id) => {
       const cloud = port.available ? createCloud(bins) : null;
       const box = h('div.frame', { 'data-side': id });
       const caption = h('p.caption');
@@ -76,7 +63,7 @@ export default {
     port.onResize = (W, H) => {
       const tall = H > W;
       sides.forEach((s, k) => {
-        s.rect = sides.length === 1 ? [0, 0, 1, 1] : tall ? [0, k / 2, 1, 0.5] : [k / 2, 0, 0.5, 1];
+        s.rect = tall ? [0, k / 2, 1, 0.5] : [k / 2, 0, 0.5, 1];
         const inset = options.inset?.(W, H, s.rect) ?? [0, 0, 0, 0]; // room for text laid over the figure: top, right, bottom, left
         const [x, y, w, k2] = s.rect;
         s.rect = [x + inset[3] / W, y + inset[0] / H, w - (inset[1] + inset[3]) / W, k2 - (inset[0] + inset[2]) / H];
@@ -115,7 +102,7 @@ export default {
     }
 
     gestures(slots.figure, {
-      signal, wheel: options.wheel,
+      signal,
       drag: (dx, dy) => { yaw += dx * 0.008; pitch = Math.min(1.5, Math.max(-1.5, pitch + dy * 0.008)); port.invalidate(); },
       zoom,
       hover: (x, y) => {
@@ -162,7 +149,6 @@ export default {
       const scarce = [a, b].some((m) => byId.get(m).artists <= FEW);
       few.hidden = !scarce;
       few.textContent = scarce ? t('cloud.few') : '';
-      which?.relabel([t('cloud.more', { m: name(a) }), t('cloud.more', { m: name(b) })]);
       say(t('cloud.changed', { a: name(a), b: name(b), tv }));
       retarget(); // not awaited: the room is ready before its first movement ends
     }
@@ -180,9 +166,9 @@ export default {
     function retarget() {
       size.textContent = t(whole ? 'cloud.sizeWhole' : 'cloud.size');
       for (const s of sides) {
-        const id = s.id === 'one' ? side : s.id, m = id === 'a' ? a : b;
+        const m = s.id === 'a' ? a : b;
         s.caption.replaceChildren(h('strong', null, whole ? name(m) : t('cloud.more', { m: name(m) })), ' ', h('span', null, sample(m)));
-        s.cloud?.aim(weightsOf(id));
+        s.cloud?.aim(weightsOf(s.id));
       }
       read();
       return port.animate(900, (k) => { for (const s of sides) s.cloud?.at(k); });
@@ -193,7 +179,7 @@ export default {
       const lists = [['a', a, A, now.moreA, 1], ['b', b, B, now.moreB, -1]].map(([id, m, own, more]) => {
         const groups = whole ? gather(bins, own, 1, A, B) : more;
         const top = Math.max(...groups.map((g) => g.weight));
-        return h('section.uses', { 'data-side': id, 'data-current': pair || id === side },
+        return h('section.uses', { 'data-side': id },
           h('h3', null, t(whole ? 'cloud.wholeHead' : 'cloud.more', { m: name(m) })),
           h('p.head', { 'aria-hidden': 'true' }, h('b', null, name(m)), h('i', null, name(id === 'a' ? b : a))),
           h('ol', null, groups.map((g) => {
@@ -202,7 +188,6 @@ export default {
             return h('li', { style: { '--w': (g.weight / top).toFixed(4), '--share': (g.weight * 1000).toFixed(2) } }, h('button.use', {
               type: 'button', 'aria-label': `${colour}: ${name(a)} ${x}, ${name(b)} ${y}`,
               onmouseenter: () => focus(true), onmouseleave: () => focus(false), onfocus: () => focus(true), onblur: () => focus(false),
-              onclick: () => { if (!pair && side !== id) { side = id; which.set(id); state.set({ side: id === 'b' ? 'b' : null }); retarget(); } },
             }, h('span.chip', { style: { background: cssColour(...g.lab) } }), h('span.colour', null, colour),
             h('span.shares', null, h('b', null, id === 'a' ? x : y, h('em', null, ` ${name(m)}`)), h('i', null, id === 'a' ? y : x, h('em', null, ` ${name(id === 'a' ? b : a)}`)))));
           })));
@@ -213,8 +198,7 @@ export default {
     await change(a, b);
     return {
       unmount() {
-        const s = sides[0];
-        return s.cloud && { a, b, project: Object.fromEntries((pair ? ['a', 'b'] : ['a']).map((id, k) => [id, projector(sides[k], port)])) };
+        return port.available && { a, b, project: Object.fromEntries(sides.map((s) => [s.id, projector(s)])) };
       },
     };
   },

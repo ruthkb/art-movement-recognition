@@ -1,14 +1,14 @@
-// Direction "Cabine": a viewing booth. One screen, neutral ground, the stage fills everything and
+// The page: a viewing booth. One screen, neutral ground, the stage fills everything and
 // the text lies over it. Rooms are one continuous space: going from the cloud to the galaxy, the
 // works leave from the colours they had. The visitor sets the grey the colours are judged on.
 
 import '@fontsource-variable/martian-grotesk/standard.css';
-import '../../core/base.css';
+import './core/base.css';
 import './style.css';
-import { h, segmented } from '../../core/controls.js';
-import { openRoom } from '../../core/room.js';
-import { boot, makeSlots, roomInHash } from '../../core/shell.js';
-import { ROOMS, loadRoom } from '../../rooms/index.js';
+import { h, segmented } from './core/controls.js';
+import { openRoom } from './core/room.js';
+import { boot, makeSlots, roomInHash } from './core/shell.js';
+import { ROOMS, loadRoom } from './rooms/index.js';
 
 const { text, data, stage, say, languages } = boot();
 const { t } = text;
@@ -18,10 +18,9 @@ const phone = matchMedia('(max-width: 760px)');
 
 const OPTIONS = {
   cloud: {
-    layout: 'pair', heading: 'ask', wheel: 'always',
     inset: (W, H, [, y]) => (phone.matches ? [50, 0, 18, 0] : [y ? 0 : Math.max(178, H * 0.21), 0, 200, 0]),
   },
-  galaxy: { wheel: 'always', scrub: true, start: 'c7e274f9f987f', inset: (W) => (phone.matches ? [8, 8, 8, 8] : [150, W > 1100 ? 330 : 0, 130, 0]) },
+  galaxy: { start: 'c7e274f9f987f', inset: (W) => (phone.matches ? [8, 8, 8, 8] : [150, W > 1100 ? 330 : 0, 130, 0]) },
 };
 
 const setGround = (id) => {

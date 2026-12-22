@@ -105,6 +105,7 @@
   A.norm.forEach((h, k) => mov.forEach((_, j) => { sA[kIdx[h]][j] += A.values[k][ia[j]]; }));
   for (let j = 0; j < M; j++) { const t = sA.reduce((s, r) => s + r[j], 0); sA.forEach(r => { r[j] /= t; }); }
   B.colours.forEach((h, k) => mov.forEach((_, j) => { sB[kIdx[h]][j] = B.counts[k][ib[j]] / B.movements[ib[j]].n; }));
+  const in2015 = new Set(A.norm);   // a colour without a row in the 2015 file is unknown there, not zero
   const example = (k, j) => { const c = B.colours.indexOf(keys[k]); return c < 0 ? null : B.examples[c][ib[j]]; };
 
   let isolated = null, hover = null;
@@ -195,10 +196,10 @@
     const row = (y, v) => {
       const r = document.createElement('div'); r.className = 'row';
       const a = document.createElement('span'); a.className = 'sub'; a.textContent = y;
-      const b = document.createElement('b'); b.textContent = fmtPct(v);
+      const b = document.createElement('b'); b.textContent = v === null ? 'not in the file' : fmtPct(v);
       r.append(a, b); return r;
     };
-    tip.append(head, row('2015', sA[k][j]), row('2026', sB[k][j]));
+    tip.append(head, row('2015', in2015.has(keys[k]) ? sA[k][j] : null), row('2026', sB[k][j]));
     const ex = example(k, j);
     if (ex) {
       const img = document.createElement('img'); img.alt = ex.title; img.referrerPolicy = 'no-referrer'; img.src = ex.img;
@@ -291,8 +292,12 @@
     'art, often grey stone. Example works in the tooltip come from the 2026 rebuild; the 2015 images are lost.',
     'Here the 2026 panel uses the 2015 method, the mean RGB colour, so the two are comparable (the 2026 ' +
     'streamgraph on its own page averages in HSV instead). It leaves out photos showing walls, rooms or people ' +
-    'around the work. Even so the 2026 colours are greyer: museum photographs with frames and true colour, ' +
-    'where the 2015 web images were often more saturated.',
+    'around the work. Even so the 2026 panel is greyer (mean saturation 0.25, against 0.41 in 2015).',
+    'Part of that is probably the 2015 file, not the art: six greyish colours (#6d6d6d, #6d6d49, #929292, #92926d, ' +
+    '#6d4949, #926d6d) are missing from it, though colours next to them are common there. They hold 46 % of the 2026 ' +
+    'works, so their streams appear only in the 2026 panel. Counting only the colours the 2015 file has, the 2026 ' +
+    'saturation is 0.30. The loss cannot be proved. The rest may come from the images: museum photographs with ' +
+    'frames and true colour in 2026, web images, often more saturated, in 2015.',
   ].forEach(s => { const p = document.createElement('p'); p.textContent = s; notes.appendChild(p); });
 
   let raf = 0;

@@ -101,6 +101,7 @@ const PT = {
     noteChance: 'O acaso aqui: cada obra mantém quantas cores escuras, médias e claras tem, e quais são é sorteado conforme o uso de cada cor no movimento. Assim, marrom com tudo não conta como achado.',
     noteShades: 'São {colours} cores. Uma cor conta quando ocupa {present} da obra. Tons vizinhos, como azul e azul-claro, andam juntos por definição: esses {shades} pares ficam fora.',
     noteWeights: 'Cada artista pesa o mesmo no movimento. Entre todos, cada movimento é comparado com o próprio acaso.',
+    noteSource: 'Quase todos os artistas vêm só do WikiArt. Por isso as obras abertas valem {open} do peso do conjunto: servem mais para conferir o resultado que para formá-lo. Fotos que mostram a moldura ficam fora da conta, quando identificadas.',
     noteTest: 'Tracejado: o par não chegou a {holds}× em todas as conferências, ou faltaram obras para uma delas.',
   },
   origin: {
@@ -273,6 +274,7 @@ const EN = {
     noteChance: 'Chance here: every work keeps how many dark, mid and light colours it has, and which ones they are is drawn by how much the movement uses each colour. So brown with everything is not a finding.',
     noteShades: 'There are {colours} colours. A colour counts when it covers {present} of the work. Neighbouring shades, such as blue and light blue, go together by definition: those {shades} pairs are left out.',
     noteWeights: 'Every artist weighs the same within a movement. Across all, each movement is compared with its own chance.',
+    noteSource: 'Almost all artists come from WikiArt alone. So the open works carry {open} of the weight of the whole: they serve more to check the result than to form it. Photographs that show the frame are left out, where identified.',
     noteTest: 'Dashed: the pair did not reach {holds}× in every check, or one of them had too few works.',
   },
   origin: {

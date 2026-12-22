@@ -17,8 +17,10 @@ mirror), and settles for each work:
             type of the work or WikiArt's genre; "" when neither says. The colour of a drawing or
             a print is mostly its paper: measure colour on `painting` and "" only;
 * flags     `left_out` photos of walls, rooms and people (data_manifest/viz_exclude.csv; the
-            wider set is not screened yet), `grey` for images without colour, which may be
-            black-and-white photographs of paintings: leave them out of colour measurements.
+            wider set is not screened yet), `framed` photos that include the physical frame
+            (data_manifest/framed.csv, found by a detector and checked by eye: at least 828; its gold
+            and wood are not the painting's colour), `grey` for images without colour, which may be
+            black-and-white photographs of paintings: leave the three out of colour measurements.
 
     python -I scripts/atlas/build_works.py
 """
@@ -224,6 +226,7 @@ def main():
     other = {r["id"]: r for r in rows(ATLAS / "dates_other.csv")}
     out = {r["id"] for r in rows(ROOT / "data_manifest/viz_exclude.csv")}
     left = [i in out for i in ids.tolist()]
+    framed = {r["id"] for r in rows(ROOT / "data_manifest/framed.csv")}
     rec, why = [], Counter()
     for k in sorted(groups):
         g = sorted(groups[k], key=lambda t: (left[t], t))  # a screened-out photo gives way to a good copy
@@ -255,7 +258,7 @@ def main():
             "medium": medium(set().union(*(types.get(ids[t], ()) for t in opened)), ws[0]["genre"] or "" if ws else None),
             "year": year, "year_precision": prec if year is not None else "",
             "licence": r["licence"] if r else "", "link": r["page_url"] if r else "",
-            "show_image": bool(r and r["licence"] in FREE), "left_out": left[h], "grey": bool(stats[h, 3] < GREY),
+            "show_image": bool(r and r["licence"] in FREE), "left_out": left[h], "framed": i in framed, "grey": bool(stats[h, 3] < GREY),
         })
     t = pa.Table.from_pylist(rec)
     pq.write_table(t, ATLAS / "works.parquet")

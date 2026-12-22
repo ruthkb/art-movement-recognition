@@ -4,7 +4,8 @@
 
 One command for everything the room shows. Colours: palette.py. The null, the intervals: model.py.
 
-Counted: works.parquet, `medium` painting or unknown, in colour, not left out, of the 29 movements.
+Counted: works.parquet, `medium` painting or unknown, in colour, without
+the physical frame, not left out, of the 29 movements.
 Every work weighs the same within its artist, every artist the same within the movement; in
 prehistory, antiquity and graffiti the 2015 groups (places, cultures) stand for artists. `all` is
 every movement compared with its own chance, then averaged with the number of artists as weight.
@@ -79,9 +80,9 @@ def slug(s: str) -> str:
 # ------------------------------------------------------------------ works and colours
 def read_works() -> list[dict]:
     import pyarrow.parquet as pq
-    cols = ["id", "source", "title", "artist", "group", "movement", "medium", "year", "link", "show_image", "grey", "left_out"]
+    cols = ["id", "source", "title", "artist", "group", "movement", "medium", "year", "link", "show_image", "grey", "framed", "left_out"]
     rows = [r for r in pq.read_table(ATLAS / "works.parquet", columns=cols).to_pylist()
-            if r["medium"] in ("painting", "") and not r["grey"] and not r["left_out"]]
+            if r["medium"] in ("painting", "") and not (r["grey"] or r["framed"] or r["left_out"])]
     return rows
 
 
@@ -241,6 +242,9 @@ def main():
     rows = [r | {"who": r["artist"] or r["group"] or "?"} for r in everything if r["movement"]]
     mv, who, source = (np.array([r[k] for r in rows]) for k in ("movement", "who", "source"))
     report["works"], report["counted_outside_the_29"] = len(rows), len(everything) - len(rows)
+    # `all` gives every artist of every movement the same weight: how much of it do the open works carry?
+    slot = np.unique(np.char.add(np.char.add(mv, "|"), who), return_inverse=True)[1]
+    report["open_weight"] = round(float((np.bincount(slot, source != "wikiart") / np.bincount(slot)).mean()), 4)
     say(f"{len(everything)} works to count, {len(rows)} in the {len(set(mv.tolist()))} movements")
 
     # ---- colours

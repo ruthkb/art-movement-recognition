@@ -111,5 +111,6 @@ def write_page(res, rows, share, names, lab, near, tones, report, out, data):
         tone[t] = k
     index = {"colours": [{"hue": h, "tone": t or None, "lab": [clean(x, 4) for x in lab[k]], "level": int(tone[k])} for k, (h, t) in enumerate(names)],
              "shades": int((near.sum() - len(names)) / 2), "movements": listed, "grid": report["circle"]["all"],
-             "method": {"present": PRESENT, "ratio": RATIO, "q": Q, "holds": HOLDS, "tests": report["tests"]["movements"], "minArtists": MIN_ARTISTS}}
+             "method": {"present": PRESENT, "ratio": RATIO, "q": Q, "holds": HOLDS, "tests": report["tests"]["movements"], "minArtists": MIN_ARTISTS,
+                        "open": report["open_weight"]}}
     (out / "harmony.json").write_text(json.dumps(index, ensure_ascii=False, separators=(",", ":")), "utf8")

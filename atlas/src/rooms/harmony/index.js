@@ -44,9 +44,9 @@ export default {
       options: [{ value: '', label: T('everyColour') }, ...colours.map((c, i) => ({ value: id(c), label: names[i] })).sort((a, b) => a.label.localeCompare(b.label, ctx.lang))],
     });
     slots.controls.append(mode, h('label.field', null, h('span', null, T('colour')), which));
-    slots.note.append(...['noteLine', 'noteChance', 'noteShades', 'noteWeights', 'noteTest'].map((k) => h('p', null, T(k, {
+    slots.note.append(...['noteLine', 'noteChance', 'noteShades', 'noteWeights', 'noteSource', 'noteTest'].map((k) => h('p', null, T(k, {
       ratio: times(method.ratio), present: fmt.percent(method.present), shades: info.shades, colours: colours.length,
-      tests: fmt.int(method.tests), q: fmt.percent(method.q), holds: times(method.holds) }))));
+      tests: fmt.int(method.tests), q: fmt.percent(method.q), holds: times(method.holds), open: fmt.percent(method.open) }))));
 
     // ---- figure
     slots.figure.querySelector('.no-webgl')?.remove(); // this figure needs no WebGL

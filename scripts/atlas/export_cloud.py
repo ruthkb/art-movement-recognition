@@ -6,7 +6,7 @@
     cloud_<movement>.bin  float32 share of the movement's pixels per colour bin, adding up to 1
 
 Counted: paintings and works whose medium is not known, in colour, of the 29 movements
-(works.parquet: `medium`, `grey`, `left_out`). Every work weighs the same within its artist and
+(works.parquet: `medium`, `grey`, `framed`, `left_out`). Every work weighs the same within its artist and
 every artist the same within the movement; in prehistory, antiquity and graffiti the 2015 groups
 (places, cultures) stand for artists.
 
@@ -97,11 +97,11 @@ def main():
     centre = bin_means(a.sample, a.workers)
     print(f"bin colours {time.time() - t0:.0f} s", flush=True)
 
-    t = pq.read_table(ATLAS / "works.parquet", columns=["id", "source", "artist", "group", "movement", "medium", "grey", "left_out"])
+    t = pq.read_table(ATLAS / "works.parquet", columns=["id", "source", "artist", "group", "movement", "medium", "grey", "framed", "left_out"])
     names = sorted({m for m in t["movement"].to_pylist() if m}, key=order)
     people = defaultdict(lambda: defaultdict(list))  # movement -> artist -> (source, id)
     for r in t.to_pylist():
-        if r["movement"] and r["medium"] in ("painting", "") and not r["grey"] and not r["left_out"]:
+        if r["movement"] and r["medium"] in ("painting", "") and not (r["grey"] or r["framed"] or r["left_out"]):
             people[r["movement"]][r["artist"] or r["group"] or "?"].append((r["source"], r["id"]))
 
     # each artist's mean histogram

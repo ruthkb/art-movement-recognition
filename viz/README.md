@@ -31,8 +31,15 @@ The streamgraph method, in 2015 and now:
 Weighted by stream area, the 2015 colours have a mean saturation of 0.41; the 2026 data, with the
 same method (mean RGB), 0.24, with the same brightness. It is so in every movement, and the
 computation is not the cause: the dominant colour (most frequent pixel) instead of the mean
-gives 0.23, and the palette snapping changes almost nothing. What could be measured:
+gives 0.23, and the palette snapping changes almost nothing. Possible reasons:
 
+- **The 2015 file probably lost its greys.** Six greyish colours, `#6d6d6d`, `#6d6d49`,
+  `#929292`, `#92926d`, `#6d4949` and `#926d6d`, have no row at all in the 2015 `data.csv`, not
+  even with the 0.001 that stands for zero. In the 2026 data they hold 46 % of the works, and in
+  2015 colours right next to them are common (`#494949`, `#6d6d92`, `#6d9292`). The report counts
+  141 colours and the file has 133, so some may have been lost between the two. Which ones is not
+  recorded, so this cannot be proved. Counting only the colours the 2015 file has, the 2026
+  saturation is 0.30 instead of 0.25: about a third of the difference.
 - **The mean cancels complementary colours.** Yellow and blue, or red and green, average to
   grey; a yellow, blue and red Kandinsky comes out almost grey. This was so in 2015 too.
 - **The photos.** Commons has museum photographs, with true colour, frames, and sometimes the
@@ -61,9 +68,11 @@ So the 2026 data now:
 | 2015 data (mean RGB, web images) | 0.41 |
 | 2026, mean RGB, as before | 0.24 |
 | 2026, mean RGB, sRGB and photos left out (comparison page) | 0.25 |
+| 2026, the same, counting only the colours the 2015 file has | 0.30 |
 | 2026, HSV mean, sRGB and photos left out (2026 page) | 0.30 |
 
 The HSV mean is not the 2015 method, so the comparison page keeps the mean RGB for both years.
+The two 0.30s are a coincidence: one leaves colours out, the other averages differently.
 
 ## The 2015 page
 
@@ -89,6 +98,8 @@ What reading the 2015 code and data showed:
 - A movement's values add up to between 0.64 and 1.66, not to 1, so the band's height varied.
   How the shares were normalized in 2015 is not recorded.
 - One row group has an empty key (a blank line in the export); the port leaves it out.
+- 133 colours have a row, against the 141 in the report. Six common greyish ones are among the
+  missing (see [above](#why-the-2026-colours-are-greyer-and-what-was-done)).
 - The levels are spelled `00 24 49 6d 92 b6 da ff`, with a few `48` for `49`. The 2026 data
   uses the same spelling, so colours match across the two years.
 
@@ -99,9 +110,14 @@ data file, unchanged.
 
 `compare.html` rescales the 2015 values so that each movement adds up to 100 %. Both panels use
 one colour list and one stacking order (dark at the bottom), and an isolated colour is drawn on
-one scale in both panels. Some colours tell the same story in both years. Near-black (#242424),
-for example, rises from Mannerism to Realism and drops with Impressionism; in Baroque it is
-8.8 % of the works in 2015 and 9.0 % in 2026. Overall the 2026 images are greyer (see above).
+one scale in both panels. Some of what they show holds in both years. Near-black (#242424), for
+example, drops from Realism to Impressionism, from 13.0 % to 1.2 % of the works in 2015 and from
+6.4 % to 1.4 % in 2026, and in Baroque it is 8.8 % and 9.0 %. Its peak does not hold: Realism in
+2015, Baroque in 2026.
+
+Overall the 2026 panel is greyer, and part of that is probably the 2015 file: six greyish colours
+that hold 46 % of the 2026 works are missing from it (see above). Their streams appear only in the
+2026 panel, and the tooltip says "not in the file" for 2015 instead of 0 %.
 
 ## The scatterplot
 

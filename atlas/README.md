@@ -17,8 +17,9 @@ npm test                                     # OKLab against its published value
 npm run build                                # static site -> dist/ (takes public/data/ with it)
 ```
 
-`dist/` contains a mosaic of small images of public-domain and CC0 works. Decide what to publish
-before copying it anywhere.
+`dist/` contains mosaics of small images, all of public-domain and CC0 works; images from WikiArt are
+never in it. The published copy is a folder of the portfolio,
+[ruthkb-minimal](https://ruthkb.github.io/ruthkb-minimal/research/art-movement-recognition/atlas/).
 
 `?lang=pt` or `?lang=en` sets the language. `?n=100000` replaces the works by that many made-up
 points. In the console, `await atlas.stage.measure(60)` gives the time per frame, GPU included.

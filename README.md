@@ -33,6 +33,7 @@ where each detail comes from and which ones had to be assumed.
 | [`data_manifest/`](data_manifest/) | The 2015 artist list, the 2026 image list with authors and licences, the split, how the source was chosen |
 | [`results/`](results/) | The numbers and the per-image predictions ([COMPARISON.md](results/COMPARISON.md)) |
 | [`viz/`](viz/) | The 2015 colour charts: the streamgraph (the original page ported with its 2015 data, a 2026 recreation, both side by side) and the scatterplot of every work by its colour |
+| [`atlas/`](atlas/) | An interactive atlas of colour in 92,000 works and 29 movements, built on the same question as the 2015 streamgraph ([open it](https://ruthkb.github.io/ruthkb-minimal/research/art-movement-recognition/atlas/?lang=en)); its data comes from [`scripts/atlas/`](scripts/atlas/) |
 | [`METHOD.md`](METHOD.md) | The 2015 method, reconstructed, and what the surviving SVM models add |
 
 ## The method in one paragraph

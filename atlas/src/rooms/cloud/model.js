@@ -39,3 +39,22 @@ export function gather(bins, weight, sign, a, b, { count = 8, reach = 0.075 } = 
   }
   return groups.sort((x, y) => y.weight - x.weight);
 }
+
+/**
+ * Two lists of colours (L, a, b triplets) as one, the first in its own order, so that clouds over
+ * either can be drawn, compared and turned into each other. index: where each of the second went.
+ */
+export function union(first, second) {
+  const key = (v, i) => `${v[i * 3]},${v[i * 3 + 1]},${v[i * 3 + 2]}`;
+  const at = new Map(Array.from({ length: first.length / 3 }, (_, i) => [key(first, i), i]));
+  const index = new Uint32Array(second.length / 3), extra = [];
+  for (let i = 0; i < index.length; i++) {
+    let k = at.get(key(second, i));
+    if (k === undefined) { k = (first.length + extra.length) / 3; extra.push(second[i * 3], second[i * 3 + 1], second[i * 3 + 2]); }
+    index[i] = k;
+  }
+  const bins = new Float32Array(first.length + extra.length);
+  bins.set(first);
+  bins.set(extra, first.length);
+  return { bins, index };
+}

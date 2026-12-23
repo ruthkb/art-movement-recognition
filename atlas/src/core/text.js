@@ -48,7 +48,7 @@ const PT = {
     changed: '{a} e {b}: {tv} dos pixels diferem.',
     weights: 'Cada obra pesa o mesmo dentro do artista, e cada artista o mesmo dentro do movimento. As obras em que o WikiArt perdeu o nome do artista ficam fora.',
     time: {
-      compare: 'Comparar', movements: 'Movimentos', periods: 'Períodos',
+      compare: 'Comparar', movements: 'Movimentos', periods: 'Ao longo do tempo',
       ask: ['O que a pintura de ', ' usa mais que a de ', '?'],
       pickA: 'Período', pickB: 'Período de comparação',
       lead: 'Para {a} ter as cores de {b}, {tv} dos pixels teriam de mudar de cor. Entre duas metades dos artistas de cada período, em média, seriam {own}.',
@@ -88,6 +88,7 @@ const PT = {
     pointOnly: 'Só ponto e link: a imagem não pode ser mostrada.', pointAlone: 'Só o ponto: a imagem não pode ser mostrada.',
     source: 'Ver a obra na fonte',
     nearColor: 'Vizinhas pela cor', nearSiglip: 'Vizinhas pelo SigLIP\u00a02',
+    circle: 'Círculo: obra sem imagem aqui, por causa da licença. A cor é a média dela.',
     common: '{k} das 20 aparecem nas duas listas.', commonOne: '1 das 20 aparece nas duas listas.', commonNone: 'Nenhuma das 20 aparece nas duas listas.',
     untitled: 'Sem título', unknownYear: 'sem data', unknownArtist: 'Autoria perdida na fonte', yearCirca: 'cerca de {y}', yearDecade: 'década de {y}', yearCentury: 'século {n}',
     picked: 'Obra escolhida: {title}, {artist}.',
@@ -249,7 +250,7 @@ const EN = {
     changed: '{a} and {b}: {tv} of the pixels differ.',
     weights: 'Every work weighs the same within its artist, and every artist the same within the movement. Works for which WikiArt lost the name of the artist are left out.',
     time: {
-      compare: 'Compare', movements: 'Movements', periods: 'Periods',
+      compare: 'Compare', movements: 'Movements', periods: 'Over time',
       ask: ['What does the painting of ', ' use more than that of ', '?'],
       pickA: 'Period', pickB: 'Period to compare with',
       lead: 'For {a} to have the colours of {b}, {tv} of its pixels would have to change colour. Between two halves of each period’s artists it would be {own} on average.',
@@ -289,6 +290,7 @@ const EN = {
     pointOnly: 'Point and link only: the image may not be shown.', pointAlone: 'Only the point: the image may not be shown.',
     source: 'See the work at its source',
     nearColor: 'Neighbours by colour', nearSiglip: 'Neighbours by SigLIP\u00a02',
+    circle: 'Circle: a work without an image here, because of its licence, in its mean colour.',
     common: '{k} of the 20 are in both lists.', commonOne: '1 of the 20 is in both lists.', commonNone: 'None of the 20 is in both lists.',
     untitled: 'Untitled', unknownYear: 'no date', unknownArtist: 'Artist lost at the source', yearCirca: 'about {y}', yearDecade: '{y}s', yearCentury: '{n} century',
     picked: 'Work chosen: {title}, {artist}.',

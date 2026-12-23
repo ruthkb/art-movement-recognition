@@ -13,7 +13,7 @@ import { ROOMS, loadRoom } from './rooms/index.js';
 const { text, data, stage, say, languages } = boot();
 const { t } = text;
 const grey = (v) => [v / 255, v / 255, v / 255];
-const GROUNDS = { dark: [grey(38), grey(240)], mid: [grey(153), grey(8)], light: [grey(226), grey(12)] };
+const GROUNDS = { dark: [grey(38), grey(240)], mid: [grey(153), grey(8)], light: [grey(240), grey(12)] };
 const phone = matchMedia('(max-width: 760px)');
 
 const OPTIONS = {
@@ -27,10 +27,17 @@ const setGround = (id) => {
   const [g, i] = GROUNDS[id];
   document.documentElement.dataset.ground = id;
   stage.setGround(g, i);
+};
+const chooseGround = (id) => { // the visitor's own choice is kept, and wins over the link's
+  setGround(id);
   try { localStorage.setItem('atlas-ground', id); } catch { /* private mode */ }
+  const u = new URL(location.href);
+  if (u.searchParams.has('ground')) { u.searchParams.delete('ground'); history.replaceState(history.state, '', u); }
 };
 let ground = 'mid';
 try { ground = localStorage.getItem('atlas-ground') ?? 'mid'; } catch { /* private mode */ }
+const asked = new URLSearchParams(location.search).get('ground'); // ?ground=light: a link can choose it
+if (asked in GROUNDS) ground = asked;
 if (!(ground in GROUNDS)) ground = 'mid';
 
 const rail = h('nav.rail', { 'aria-label': t('roomsNav') }, h('ol', null, ROOMS.map((id) =>
@@ -39,7 +46,7 @@ const main = h('main', { id: 'main' });
 document.body.prepend(
   h('a.skip', { href: '#main', onclick: (e) => { e.preventDefault(); main.querySelector('.heading')?.focus(); } }, t('skip')),
   h('header.top', null, h('p.brand', null, t('title')), segmented({
-    label: t('ground'), value: ground, onChange: setGround,
+    label: t('ground'), value: ground, onChange: chooseGround,
     options: ['dark', 'mid', 'light'].map((v) => ({ value: v, label: t(`ground${v[0].toUpperCase()}${v.slice(1)}`) })),
   }), languages),
   main, rail);

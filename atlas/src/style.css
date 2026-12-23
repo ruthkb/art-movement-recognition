@@ -2,7 +2,7 @@
 :root { --ground: rgb(153 153 153); --ink: rgb(8 8 8); --soft: rgb(43 43 43); --line: rgb(8 8 8 / .38); --veil: rgb(153 153 153 / .9);
   --edge: clamp(16px, 2vw, 32px); }
 :root[data-ground="dark"] { color-scheme: dark; --ground: rgb(38 38 38); --ink: rgb(240 240 240); --soft: rgb(196 196 196); --line: rgb(240 240 240 / .34); --veil: rgb(38 38 38 / .9); }
-:root[data-ground="light"] { --ground: rgb(226 226 226); --ink: rgb(12 12 12); --soft: rgb(66 66 66); --line: rgb(12 12 12 / .32); --veil: rgb(226 226 226 / .9); }
+:root[data-ground="light"] { --ground: rgb(240 240 240); --ink: rgb(12 12 12); --soft: rgb(66 66 66); --line: rgb(12 12 12 / .32); --veil: rgb(240 240 240 / .9); }
 
 body { background: var(--ground); color: var(--ink); height: 100dvh; overflow: hidden;
   /* Longhands on purpose: the build's minifier folds font-stretch into the font shorthand, which takes no percentages. */
@@ -18,7 +18,7 @@ body { background: var(--ground); color: var(--ink); height: 100dvh; overflow: h
 .grounds .segments { gap: 6px; }
 .grounds .segments span { font-size: 0; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--ink); background: rgb(153 153 153); }
 .grounds label:first-child span { background: rgb(38 38 38); }
-.grounds label:last-child span { background: rgb(226 226 226); }
+.grounds label:last-child span { background: rgb(240 240 240); }
 .grounds input:checked + span { box-shadow: 0 0 0 3px var(--ground), 0 0 0 5px var(--ink); }
 
 /* the room fills the screen; its parts lie on the edges */

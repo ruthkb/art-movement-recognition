@@ -175,7 +175,8 @@ export default {
           link ? h('a', { href: link, target: '_blank', rel: 'noreferrer' }, t('galaxy.source')) : null),
         h('button.close', { type: 'button', onclick: () => { choose(-1); slots.figure.focus({ preventScroll: true }); } }, t('close'))),
         near ? h('div.nears', null, row('color'), row('siglip'),
-          h('p.common', null, both.size > 1 ? t('galaxy.common', { k: both.size }) : t(both.size ? 'galaxy.commonOne' : 'galaxy.commonNone'))) : '');
+          h('p.common', null, both.size > 1 ? t('galaxy.common', { k: both.size }) : t(both.size ? 'galaxy.commonOne' : 'galaxy.commonNone')),
+          [...list.color, ...list.siglip].every(isShown) ? null : h('p.common', null, t('galaxy.circle'))) : '');
     }
 
     // ---- looking around

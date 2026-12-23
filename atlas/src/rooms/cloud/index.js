@@ -45,7 +45,7 @@ export default {
     const by = segmented({
       label: t('cloud.time.compare'), value: opensInTime ? 'periods' : 'movements',
       options: ['movements', 'periods'].map((v) => ({ value: v, label: t(`cloud.time.${v}`) })),
-      onChange: (v) => (v === 'periods' ? enterTime() : leaveTime()),
+      onChange: (v) => (v === 'periods' ? enterTime().then(() => { if (timed && !playing && !motion.reduced && !signal.aborted) run(); }) : leaveTime()), // it shows what it does by playing
     });
     const show = segmented({
       label: t('cloud.show'), value: whole ? 'whole' : 'diff',
@@ -87,6 +87,8 @@ export default {
       sides.forEach((s, k) => {
         s.rect = tall ? [0, (k / 2) * high, wide, 0.5 * high] : [(k / 2) * wide, 0, 0.5 * wide, high];
         const inset = [...(options.inset?.(W, H, s.rect) ?? [0, 0, 0, 0])]; // room for text laid over the figure: top, right, bottom, left
+        // the captions stand 1.9rem above the frame, and the heading paints a border of its own around itself
+        if (!phone.matches && !s.rect[1]) inset[0] = Math.max(inset[0], slots.heading.getBoundingClientRect().bottom + 42);
         // where the lead sits under the heading it reaches down to the captions; one line more for what it says of chance
         if (timed && !phone.matches && !s.rect[1]) inset[0] = Math.max(inset[0], slots.lead.getBoundingClientRect().bottom + (W <= 1100 ? 54 : 32));
         const [x, y, w, k2] = s.rect;

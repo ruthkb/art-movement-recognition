@@ -106,6 +106,10 @@ body { background: var(--ground); color: var(--ink); height: 100dvh; overflow: h
 .near .go[data-both] { outline: 2px solid var(--ink); outline-offset: -2px; }
 .near .go:hover .tile, .near .go:focus-visible .tile { scale: 1.12; }
 
+/* where the controls need a second line, they stay clear of the chosen work */
+@media (min-width: 1001px) and (max-width: 1520px) { [data-room="galaxy"] .controls { right: calc(var(--edge) + 20.5rem); } }
+@media (min-width: 761px) and (max-width: 1000px) { [data-room="galaxy"] .reading { bottom: 11rem; } }
+
 /* rooms still to come */
 .room[data-soon] .figure { display: none; }
 .room[data-soon] .words { top: 32vh; grid-template-columns: minmax(0, 46rem); }

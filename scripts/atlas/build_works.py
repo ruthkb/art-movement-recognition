@@ -61,10 +61,11 @@ WA_MEDIUM = {"sketch and study": "drawing", "caricature": "drawing", "illustrati
              "poster": "print", "advertisement": "print", "calligraphy": "other", "tessellation": "print",
              "yakusha-e": "print", "bijinga": "print", "None": "", "": ""}
 # The mirror cut some titles and left a piece in `artist` ("Vase with Fourteen Sunflowers"). With equal
-# weight per artist, each would count as much as Rembrandt. They show in the number of works: 611 names
+# weight per artist, each would count as much as Rembrandt. They show in the number of works: 591 names
 # have one, 17 two, 5 three, and then 130 have four to nine. Every name was read (December 2026): those
 # with up to three works, none of which has an open work, are pieces of titles or a sitter's name; among
-# the rest, only these are not people:
+# the rest, only these are not people. Works are counted by the name as the mirror spells it, because
+# key() drops digits: "no. 209", "no. 301", "no. 396" and "no. 507" would pass as one artist of four works.
 MIN_WORKS = 4
 NOT_PEOPLE = {"1", "detail", "∞ / unknown detail of detail", "The Nightingale", "from The Tempest", "from Beauty and the Beast",
               "from the Picture Book for the Red Cross", "illustration to Fairies I Have Met", "Hana Kurabe", "Hadis-i Şerîf",
@@ -81,6 +82,15 @@ def key(name: str) -> str:
     """Name without accents, order or punctuation."""
     a = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
     return " ".join(sorted(re.findall(r"[a-z]+", a)))
+
+
+def title_pieces(spelt, artist, src) -> set[str]:
+    """The names in `artist` that are pieces of titles. spelt: the same names before spellings were joined."""
+    works = {}
+    for (a, _), c in Counter((a, w) for w, a, s in zip(spelt, artist, src) if s == "wikiart" and a).items():
+        works[a] = max(works.get(a, 0), c)
+    sure = {a for a, s in zip(artist, src) if s != "wikiart"}
+    return {a for a, c in works.items() if a not in sure and (c < MIN_WORKS or a in NOT_PEOPLE)}
 
 
 # ------------------------------------------------------------------ dates
@@ -182,10 +192,8 @@ def main():
     for a in artist:
         if a:
             first.setdefault(key(a), a)
-    artist = [first[key(a)] if a and key(a) else a for a in artist]
-    named = Counter(a for a, s in zip(artist, src) if s == "wikiart")
-    sure = {a for a, s in zip(artist, src) if s != "wikiart"}
-    pieces = {a for a, c in named.items() if a and a not in sure and (c < MIN_WORKS or a in NOT_PEOPLE)}
+    spelt, artist = artist, [first[key(a)] if a and key(a) else a for a in artist]
+    pieces = title_pieces(spelt, artist, src)
     cut = np.array([a in pieces for a in artist])
     artist = ["" if c else a for a, c in zip(artist, cut)]
     print(f"{len(pieces)} WikiArt names are pieces of titles, on {cut.sum()} images")

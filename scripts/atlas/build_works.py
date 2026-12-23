@@ -7,7 +7,9 @@ mirror), and settles for each work:
 * repeats   the same work photographed twice (find_duplicates.py, then verify_duplicates.py) is
             kept once: base before open before WikiArt, so the kept image is the open one;
 * artist    one name per person. WikiArt names are joined to the 2015 artists by the name itself
-            or, when the spelling differs, because at least 3 works of the two are the same;
+            or, when the spelling differs, because at least 3 works of the two are the same.
+            Empty, with `cut_title` set, when the mirror holds a piece of the title there (below):
+            such works count one by one, never in an average per artist;
 * movement  WikiArt's style of that very work when it is one of the 29 (common/wikiart_styles.py),
             otherwise the artist's 2015 movement. `movement_by` says which; "" is outside the 29;
 * year      Wikidata, the Met, Commons or WikiArt, with `year_precision`: year, circa, decade,
@@ -58,6 +60,15 @@ UNSAID = {"Q838948", "Q18835733"}  # "work of art" and the like say nothing abou
 WA_MEDIUM = {"sketch and study": "drawing", "caricature": "drawing", "illustration": "other", "design": "other",
              "poster": "print", "advertisement": "print", "calligraphy": "other", "tessellation": "print",
              "yakusha-e": "print", "bijinga": "print", "None": "", "": ""}
+# The mirror cut some titles and left a piece in `artist` ("Vase with Fourteen Sunflowers"). With equal
+# weight per artist, each would count as much as Rembrandt. They show in the number of works: 611 names
+# have one, 17 two, 5 three, and then 130 have four to nine. Every name was read (December 2026): those
+# with up to three works, none of which has an open work, are pieces of titles or a sitter's name; among
+# the rest, only these are not people:
+MIN_WORKS = 4
+NOT_PEOPLE = {"1", "detail", "∞ / unknown detail of detail", "The Nightingale", "from The Tempest", "from Beauty and the Beast",
+              "from the Picture Book for the Red Cross", "illustration to Fairies I Have Met", "Hana Kurabe", "Hadis-i Şerîf",
+              "Church of the Covenant (Boston)"}
 RANK = {"year": 0, "circa": 1, "decade": 2, "century": 3}
 
 
@@ -172,6 +183,12 @@ def main():
         if a:
             first.setdefault(key(a), a)
     artist = [first[key(a)] if a and key(a) else a for a in artist]
+    named = Counter(a for a, s in zip(artist, src) if s == "wikiart")
+    sure = {a for a, s in zip(artist, src) if s != "wikiart"}
+    pieces = {a for a, c in named.items() if a and a not in sure and (c < MIN_WORKS or a in NOT_PEOPLE)}
+    cut = np.array([a in pieces for a in artist])
+    artist = ["" if c else a for a, c in zip(artist, cut)]
+    print(f"{len(pieces)} WikiArt names are pieces of titles, on {cut.sum()} images")
     with np.load(ATLAS / "repeats.npz") as z:
         s = z["same"]
         pid, pi, pj = z["id"], z["i"][s], z["j"][s]
@@ -251,8 +268,9 @@ def main():
         year, prec = (None, "") if photo_dated else settle(cands)
         why["conflict" if prec == "conflict" else "dated" if year is not None else "no date"] += 1
         r = info.get(i)
+        who = artist[h] or next((artist[t] for t in g if cut[h] and artist[t]), "")  # another copy may have the name
         rec.append({
-            "id": i, "source": src[h], "copies": len(g), "title": (r or wa.get(i))["title"].strip(), "artist": artist[h],
+            "id": i, "source": src[h], "copies": len(g), "title": (r or wa.get(i))["title"].strip(), "artist": who, "cut_title": bool(cut[h]) and not who,
             "group": r["group"] if r and mv.startswith(PLACES) else "", "movement": mv, "movement_by": by if mv else "",
             "style": style if style != "None" else "", "genre": (genres.get(i) or [ws[0]["genre"] if ws else ""])[0],
             "medium": medium(set().union(*(types.get(ids[t], ()) for t in opened)), ws[0]["genre"] or "" if ws else None),

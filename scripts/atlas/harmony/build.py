@@ -7,7 +7,8 @@ One command for everything the room shows. Colours: palette.py. The null, the in
 Counted: works.parquet, `medium` painting or unknown, in colour, without
 the physical frame, not left out, of the 29 movements.
 Every work weighs the same within its artist, every artist the same within the movement; in
-prehistory, antiquity and graffiti the 2015 groups (places, cultures) stand for artists. `all` is
+prehistory, antiquity and graffiti the 2015 groups (places, cultures) stand for artists, and works
+whose artist was lost (works.parquet, `cut_title`) are left out. `all` is
 every movement compared with its own chance, then averaged with the number of artists as weight.
 
 A pair is TESTED in a movement when the colours are not shades of each other, the movement has at
@@ -80,9 +81,9 @@ def slug(s: str) -> str:
 # ------------------------------------------------------------------ works and colours
 def read_works() -> list[dict]:
     import pyarrow.parquet as pq
-    cols = ["id", "source", "title", "artist", "group", "movement", "medium", "year", "link", "show_image", "grey", "framed", "left_out"]
+    cols = ["id", "source", "title", "artist", "group", "movement", "medium", "year", "link", "show_image", "grey", "framed", "left_out", "cut_title"]
     rows = [r for r in pq.read_table(ATLAS / "works.parquet", columns=cols).to_pylist()
-            if r["medium"] in ("painting", "") and not (r["grey"] or r["framed"] or r["left_out"])]
+            if r["medium"] in ("painting", "") and not (r["grey"] or r["framed"] or r["left_out"] or r["cut_title"])]
     return rows
 
 

@@ -48,6 +48,13 @@ style them: `src/style.css` does. `slots.reading` must give the figure's facts a
 The format is described at the top of `scripts/atlas/build_sample.py`. Every per-work file follows
 the order of `works.json`. The real data uses the same names in the same folder.
 
+The other rooms read their own files, which git ignores. Rebuild them, from the root of the
+repository, whenever `data/atlas/works.parquet` or the colour histograms change:
+
+    python -I -X utf8 scripts/atlas/export_cloud.py     Cloud, movements
+    python -I -X utf8 scripts/atlas/time/build.py       Cloud, periods
+    python -I -X utf8 scripts/atlas/harmony/build.py    Harmony
+
 - A work with `showImage: false` (WikiArt, and works whose licence asks for attribution) is only
   ever a dot in its own colour, with title and link.
 - `thumbs` is optional. The galaxy puts **one** mosaic on the GPU: 4096 x 4096 pixels, about 85 MB

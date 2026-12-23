@@ -13,7 +13,7 @@ Counted: paintings and works of unknown medium, in colour (works.parquet), by a 
 dated at least to the decade. Left out, and counted in the report: dates known only to the century
 (946 works: works.parquet writes them as its middle, which would pile them up in one period),
 dates more than 60 years from the median of the artist's own (a Vermeer of 1975), and works whose
-"artist" is a piece of the title, an error of the WikiArt mirror (MIN_WORKS, below).
+artist was lost to an error of the WikiArt mirror (works.parquet, `cut_title`).
 
 Periods: fixed steps of 25 years, from 1425. Sliding windows would share works, so two neighbours
 would look alike by construction and "one period against another" would mean little. Ten or twenty
@@ -21,8 +21,8 @@ years leave periods with 10 to 20 artists around 1430, 1580 and 1690; fifty hide
 much happens. A decade's uncertainty fits in 25 years. 1425 is the first start with at least 20
 artists (1400-1424 has 10), and no later period has fewer than 21.
 
-    python -I -X utf8 scripts/atlas/time/build.py            about 50 s
-    python -I -X utf8 scripts/atlas/time/build.py --checks   also shuffled dates (checks.py), about 2 min
+    python -I -X utf8 scripts/atlas/time/build.py            about 2 min
+    python -I -X utf8 scripts/atlas/time/build.py --checks   also shuffled dates (checks.py), about 3 min
 """
 from __future__ import annotations
 
@@ -49,16 +49,11 @@ DATA = Path(os.environ.get("ART_DATA", ROOT / "data"))
 ATLAS, WORK, OUT = DATA / "atlas", DATA / "atlas/time", ROOT / "atlas/public/data"
 USED = 1e-7  # as in export_cloud.py: a bin with less than this share of every period is not drawn
 ROUNDS = 2000
+# Rounds of the trend tests that decide what the page says: with 999, a p near 0.015 moved by 0.007
+# from one run to the next, enough to cross q = 0.05. The other groups only describe.
+DECIDE, TREND_ROUNDS = ("all", "wikiart", "no white", "painting only", "year only"), (9999, 499)
 FEW = 8  # artists: with fewer, a single source says nothing about a period
 WHITE = 0.02  # share of near-white pixels from which a photo may show the wall behind a shaped panel
-# In the WikiArt mirror, titles with a comma or a dash were cut and a piece of the title sits in
-# `artist` ("The Dream", "7th Avenue Style"). With equal weight per artist each would count as much
-# as Rembrandt. They show in the number of works: 566 names have one, 35 have two to four, 1,692
-# have five or more. So a name known from WikiArt alone needs five works in the whole collection
-# (open works carry names checked against Wikidata). These pieces of titles have five or more:
-MIN_WORKS = 5
-NOT_PEOPLE = {"1", "detail", "The Nightingale", "from The Tempest", "from Beauty and the Beast", "from the Picture Book for the Red Cross",
-              "illustration to Fairies I Have Met", "∞ / unknown detail of detail", "Church of the Covenant (Boston)"}
 GENRES = {
     "portraits": {"portrait", "self-portrait"},
     "landscapes": {"landscape", "landscape painting", "cityscape", "veduta", "marina", "marine art"},
@@ -78,16 +73,14 @@ def bin_colours() -> np.ndarray:
 def choose():
     """The works that count, as columns, and how many each rule leaves out."""
     import pyarrow.parquet as pq
-    cols = ["id", "source", "artist", "movement", "genre", "medium", "year", "year_precision", "grey", "framed", "left_out"]
+    cols = ["id", "source", "artist", "movement", "genre", "medium", "year", "year_precision", "grey", "framed", "left_out", "cut_title"]
     t = pq.read_table(ATLAS / "works.parquet", columns=cols).to_pylist()
     r = [x for x in t if x["medium"] in ("painting", "") and not (x["grey"] or x["framed"] or x["left_out"])]
     out = {"paintings": len(r)}
     dated = [x for x in r if x["year"] is not None]
     out["undated"] = len(r) - len(dated)
-    total, checked = Counter(x["artist"] for x in t), {x["artist"] for x in t if x["source"] != "wikiart"}
-    people = {a for a in total if a and a not in NOT_PEOPLE and (total[a] >= MIN_WORKS or a in checked)}
-    out["not people"] = sum(bool(x["artist"]) and x["artist"] not in people for x in dated)
-    named = [x for x in dated if x["artist"] in people]
+    out["not people"] = sum(x["cut_title"] for x in dated)
+    named = [x for x in dated if x["artist"]]
     out["unnamed"] = len(dated) - len(named) - out["not people"]
     fine = [x for x in named if x["year_precision"] != "century"]
     out["century"] = len(named) - len(fine)
@@ -167,7 +160,7 @@ def main():
     groups |= {g: np.isin(w["genre"], list(s)) for g, s in GENRES.items()}
     boot = model.resample(A, ROUNDS, rng)
     cell, series, trends = {}, {}, {}
-    for g, m in groups.items():
+    for at, (g, m) in enumerate(groups.items()):
         x = cell[g] = model.cells(w["artist"][m], w["period"][m], val[m], A)
         n = (~np.isnan(x[:, :, 0])).sum(0)
         v, r = model.means(x)[0], model.means(x, boot)
@@ -180,7 +173,7 @@ def main():
         for c, (lo, hi) in model.CENTURIES.items():
             if (n[lo:hi] >= FEW).all():
                 s, sr = model.slope(v, lo, hi), model.slope(r, lo, hi)
-                trends[g][c] = {"slope": s, "p": model.slope_test(x, lo, hi, rng, 999 if g in ("all", "wikiart") else 499), "lo": np.percentile(sr, 2.5, 0), "hi": np.percentile(sr, 97.5, 0)}
+                trends[g][c] = {"slope": s, "p": model.slope_test(x, lo, hi, np.random.default_rng([2015, at, lo, hi]), TREND_ROUNDS[g not in DECIDE]), "lo": np.percentile(sr, 2.5, 0), "hi": np.percentile(sr, 97.5, 0)}
         if g == "all":
             step, sr = np.diff(v, axis=0), np.diff(r, axis=1)
             steps = {"d": step, "p": np.ones_like(step), "lo": np.percentile(sr, 2.5, 0), "hi": np.percentile(sr, 97.5, 0)}
@@ -242,7 +235,7 @@ def main():
         m = Counter(x for x in w["movement"][w["period"] == k].tolist() if x).most_common(1)[0][0]
         d["movement"] = ENGLISH[m].lower().replace(" ", "-")
     S, T = series["all"], trends["all"]
-    again = [trends[g] for g in ("wikiart", "no white", "painting only", "year only")]
+    again = [trends[g] for g in DECIDE[1:]]
     page = {
         "bins": len(used), "step": model.STEP, "counts": counts, "periods": periods,
         "noWhite": num(series["no white"]["v"][:, 0]),  # lightness without photos that may show the wall

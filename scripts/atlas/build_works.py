@@ -18,10 +18,11 @@ mirror), and settles for each work:
 * medium    painting (with watercolour, pastel and fresco), drawing, print or other, from Wikidata's
             type of the work or WikiArt's genre; "" when neither says. The colour of a drawing or
             a print is mostly its paper: measure colour on `painting` and "" only;
-* flags     `left_out` photos of walls, rooms and people (data_manifest/viz_exclude.csv; the
-            wider set is not screened yet), `framed` photos that include the physical frame
-            (data_manifest/framed.csv, found by a detector and checked by eye: at least 828; its gold
-            and wood are not the painting's colour), `grey` for images without colour, which may be
+* flags     `left_out` photos of walls, rooms, people, signs, stained glass and sculpture
+            (data_manifest/viz_exclude.csv for the base set, atlas_screen.csv for all),
+            `framed` photos that include the physical frame (framed.csv and atlas_screen.csv: at
+            least those; its gold and wood are not the painting's colour; the carved frame of an
+            altarpiece is part of the work and stays), `grey` for images without colour, which may be
             black-and-white photographs of paintings: leave the three out of colour measurements.
 
     python -I scripts/atlas/build_works.py
@@ -249,9 +250,10 @@ def main():
                 genres.setdefault(i, r["genres"])
                 types[i].update(r["types"])
     other = {r["id"]: r for r in rows(ATLAS / "dates_other.csv")}
-    out = {r["id"] for r in rows(ROOT / "data_manifest/viz_exclude.csv")}
+    seen = rows(ROOT / "data_manifest/atlas_screen.csv")  # looked at one by one: scripts/atlas/screen_works.py
+    out = {r["id"] for r in rows(ROOT / "data_manifest/viz_exclude.csv")} | {r["id"] for r in seen if r["more_than_the_work"] == "1"}
     left = [i in out for i in ids.tolist()]
-    framed = {r["id"] for r in rows(ROOT / "data_manifest/framed.csv")}
+    framed = {r["id"] for r in rows(ROOT / "data_manifest/framed.csv")} | {r["id"] for r in seen if r["frame"] == "1"}
     rec, why = [], Counter()
     for k in sorted(groups):
         g = sorted(groups[k], key=lambda t: (left[t], t))  # a screened-out photo gives way to a good copy

@@ -17,17 +17,17 @@ const GLSL_MOVE = /* glsl */`
     return (mix(p0, p1, k) - centre) * scale;
   }`;
 
-export function createGalaxy(n, rgb, { thumbs, showImage, gpuLimit }) {
+export function createGalaxy(n, rgb, { thumbs, shown, gpuLimit }) {
   const uniforms = {
     t: { value: 0 }, centre: { value: new Vector2() }, scale: { value: new Vector2(1, 1) }, size: { value: 4 }, birth: { value: 1 },
-    limit: { value: gpuLimit }, atlas: { value: null }, hasAtlas: { value: 0 }, cols: { value: thumbs?.cols ?? 1 },
+    limit: { value: gpuLimit }, atlas: { value: null }, hasAtlas: { value: 0 }, cols: { value: thumbs?.cols ?? 1 }, tilePx: { value: thumbs?.tile ?? 1 },
     ground: { value: new Color() }, ink: { value: new Color() },
   };
   const p0 = new BufferAttribute(new Float32Array(n * 2), 2), p1 = new BufferAttribute(new Float32Array(n * 2), 2);
-  const delay = new Float32Array(n), tile = new Float32Array(n), perPage = (thumbs?.cols ?? 1) ** 2;
+  const delay = new Float32Array(n), tile = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     delay[i] = (i * 0.61803398875) % 1;
-    tile[i] = thumbs && showImage[i] && i < perPage ? i : -1; // one page of images on the GPU: see README
+    tile[i] = thumbs && i < shown ? i : -1; // one page of images on the GPU: see README
   }
   const look = new BufferAttribute(new Float32Array(n * 2).fill(1), 2); // presence 0..1, size factor
   const old = new BufferAttribute(new Uint8Array(n).fill(1), 1); // 1: was already on screen in the last room
@@ -56,7 +56,7 @@ export function createGalaxy(n, rgb, { thumbs, showImage, gpuLimit }) {
         if (s < 0.3) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       }`,
     fragmentShader: /* glsl */`
-      uniform sampler2D atlas; uniform float hasAtlas, cols; uniform vec3 ground, ink;
+      uniform sampler2D atlas; uniform float hasAtlas, cols, tilePx; uniform vec3 ground, ink;
       varying vec3 c; varying float s, on, id;
       void main() {
         vec2 p = (gl_PointCoord - 0.5) * (s + 2.0);
@@ -67,7 +67,7 @@ export function createGalaxy(n, rgb, { thumbs, showImage, gpuLimit }) {
         if (a <= 0.0) discard;
         vec3 col = c;
         if (image > 0.0) {
-          vec2 q = clamp(p / s + 0.5, 0.5 / 32.0, 1.0 - 0.5 / 32.0);
+          vec2 q = clamp(p / s + 0.5, 0.5 / tilePx, 1.0 - 0.5 / tilePx);
           vec2 cell = vec2(mod(id, cols), floor(id / cols));
           col = mix(c, textureGrad(atlas, (cell + q) / cols, vec2(1.0 / (s * cols), 0.0), vec2(0.0, 1.0 / (s * cols))).rgb, image);
         }
@@ -133,8 +133,8 @@ export function createGalaxy(n, rgb, { thumbs, showImage, gpuLimit }) {
     tint(ground, ink) { uniforms.ground.value.copy(ground); uniforms.ink.value.copy(ink); },
     async loadImages(url, small) {
       const blob = await (await fetch(url)).blob();
-      const { width } = small ? { width: 2048 } : { width: 4096 };
-      const bitmap = await createImageBitmap(blob, { resizeWidth: width, resizeHeight: width, resizeQuality: 'medium' });
+      const bitmap = await createImageBitmap(blob, small ? { resizeWidth: 2048, resizeHeight: 2048, resizeQuality: 'medium' } : {});
+      uniforms.tilePx.value = bitmap.width / thumbs.cols;
       const tex = new Texture(bitmap);
       tex.flipY = false;
       tex.magFilter = LinearFilter;

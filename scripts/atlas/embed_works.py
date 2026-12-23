@@ -13,6 +13,10 @@ Needs torch and transformers (modern/requirements.txt) and pyarrow.
 
     python -I scripts/atlas/embed_works.py [--hours 9] [--threads 4] [--batch 16]
     python -I scripts/atlas/embed_works.py --check 64     compares with the embeddings we have
+    python -I scripts/atlas/embed_works.py --twins 1000   WikiArt's photo of works we keep in an open one
+                                                          -> data/atlas/siglip_twins.npz
+
+The twins measure how much an embedding depends on where the photo comes from: build_galaxy.py.
 """
 from __future__ import annotations
 
@@ -125,6 +129,43 @@ def check(eye: Eye, n: int, batch: int):
     print(f"{n} images: cosine with the stored embedding min {cos.min():.6f}, {1000 * (time.time() - t0) / n:.0f} ms/image")
 
 
+def twins(eye: Eye, n: int, batch: int):
+    """The same work in both sources, checked by verify_duplicates.py: n pairs at random."""
+    with np.load(ATLAS / "repeats.npz") as z:
+        ids, i, j = z["id"], z["i"][z["same"]], z["j"][z["same"]]
+    kept = {r["id"] for r in pq.read_table(ATLAS / "works.parquet", columns=["id", "left_out", "framed", "grey", "source"]).to_pylist()
+            if r["source"] != "wikiart" and not (r["left_out"] or r["framed"] or r["grey"])}
+    twin = {}  # WikiArt's name -> the open work
+    for a, b in zip(ids[i].tolist(), ids[j].tolist()):
+        for x, y in ((a, b), (b, a)):
+            if x in kept and y.startswith("w"):
+                twin[y] = x
+    names = sorted(twin)
+    want = {names[k] for k in np.random.default_rng(2015).permutation(len(names))[:n]}
+    print(f"{len(names)} works in both, {len(want)} used", flush=True)
+    out_id, out, held, t0 = [], [], [], time.time()
+
+    def flush():
+        if held:
+            out.append(eye([x for _, x in held]))
+            out_id.extend(w for w, _ in held)
+            held.clear()
+
+    for p in sorted((ROOT / "data/wikiart").glob("*.parquet")):
+        q = pq.ParquetFile(p)
+        for g in range(q.num_row_groups):
+            at = ["w" + x.rsplit(".", 1)[0] for x in q.read_row_group(g, columns=["filename"])["filename"].to_pylist()]
+            rows = [k for k, x in enumerate(at) if x in want]
+            for w, src in images(p, (g, rows), [at[k] for k in rows]) if rows else ():
+                with Image.open(src) as im:
+                    held.append((w, im.convert("RGB")))
+                if len(held) == batch:
+                    flush()
+    flush()
+    np.savez(ATLAS / "siglip_twins.npz", wikiart=np.array(out_id), open=np.array([twin[w] for w in out_id]), emb=np.concatenate(out))
+    print(f"{len(out_id)} twins, {time.time() - t0:.0f} s", flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--hours", type=float, default=0, help="stop after this long (0: run to the end)")
@@ -132,10 +173,14 @@ def main():
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--parts", type=int, default=0, help="stop after this many parts, for a test")
     ap.add_argument("--check", type=int, default=0)
+    ap.add_argument("--twins", type=int, default=0)
     a = ap.parse_args()
     low_priority()
     if a.check:
         check(Eye(a.threads), a.check, a.batch)
+        return
+    if a.twins:
+        twins(Eye(a.threads), a.twins, a.batch)
         return
     with np.load(ROOT / "data/features/siglip2.npz") as z:
         have = set(z["id"].tolist())

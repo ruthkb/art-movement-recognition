@@ -1,4 +1,4 @@
-// Loads the data contract written by scripts/atlas/build_sample.py. Every per-work array follows
+// Loads the data contract written by scripts/atlas/build_galaxy.py. Every per-work array follows
 // the order of works.json. Files are fetched once and shared by the rooms.
 
 const TYPES = { f4: Float32Array, u4: Uint32Array };
@@ -20,6 +20,8 @@ export function createData(base = 'data/') {
     /** Little-endian typed array, as every current browser platform reads it. */
     bin: (name, type = 'f4') => once(name, async () => new TYPES[type](await (await get(name)).arrayBuffer())),
     works() { return this.json('works.json'); },
+    /** id, title, year and link of every work: 60 % of the text, and not needed to draw the map. */
+    texts() { return this.json('works_text.json'); },
     clouds() { return this.json('clouds.json'); },
   };
 }
@@ -46,15 +48,13 @@ export function syntheticData(real, n) {
   const works = real.works().then((w) => {
     const rep = (a) => Array.from({ length: n }, (_, i) => a[i % w.n]);
     return {
-      ...w, n, thumbs: null, synthetic: true, id: Array.from({ length: n }, (_, i) => `synthetic${i}`),
-      title: Array.from({ length: n }, (_, i) => `Synthetic ${i}`), artist: rep(w.artist), movement: rep(w.movement),
-      year: rep(w.year), yearPrecision: rep(w.yearPrecision), source: rep(w.source),
-      link: new Array(n).fill(''), showImage: new Array(n).fill(false),
+      ...w, n, shown: 0, thumbs: null, synthetic: true, artist: rep(w.artist), movement: rep(w.movement),
     };
   });
   return {
     ...real,
     works: () => works,
+    texts: async () => ({ id: Array.from({ length: n }, (_, i) => `synthetic${i}`), title: Array.from({ length: n }, (_, i) => `Synthetic ${i}`), year: [], yearPrecision: [], link: [] }),
     bin(name, type) {
       if (name.startsWith('pos_')) return jitter(name, 2, 0.06);
       if (name === 'lab.bin') return jitter(name, 3, 0.02);

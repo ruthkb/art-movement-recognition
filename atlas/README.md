@@ -10,10 +10,7 @@ a white book that scrolls; that one is in the history, commit `ecfb99a`.
 ## Run
 
 ```powershell
-$env:ART_DATA = "<path to>\data"
-python -I ..\scripts\atlas\build_sample.py   # sample data -> public/data/ (git-ignored)
-python -I ..\scripts\atlas\export_cloud.py   # the real clouds of the 29 movements, over the sample ones
-python -I ..\scripts\atlas\harmony\build.py  # the pairs of colours, for the Harmony room
+# the rooms' data -> public/data/ (git-ignored): see Data, below
 npm install
 npm run dev                                  # http://localhost:8795
 npm test                                     # OKLab against its published values
@@ -45,19 +42,20 @@ style them: `src/style.css` does. `slots.reading` must give the figure's facts a
 
 ## Data
 
-The format is described at the top of `scripts/atlas/build_sample.py`. Every per-work file follows
-the order of `works.json`. The real data uses the same names in the same folder.
-
-The other rooms read their own files, which git ignores. Rebuild them, from the root of the
-repository, whenever `data/atlas/works.parquet` or the colour histograms change:
+Every room reads its own files, which git ignores; each script describes its files at the top.
+Rebuild them, from the root of the repository and one after the other, whenever
+`data/atlas/works.parquet` or the colour histograms change:
 
     python -I -X utf8 scripts/atlas/export_cloud.py     Cloud, movements
     python -I -X utf8 scripts/atlas/time/build.py       Cloud, periods
     python -I -X utf8 scripts/atlas/harmony/build.py    Harmony
+    python -I -X utf8 scripts/atlas/build_galaxy.py     Galaxy
 
-- A work with `showImage: false` (WikiArt, and works whose licence asks for attribution) is only
-  ever a dot in its own colour, with title and link.
-- `thumbs` is optional. The galaxy puts **one** mosaic on the GPU: 4096 x 4096 pixels, about 85 MB
-  of video memory with its mipmaps (2048 on phones). For 100,000 works use 16 px tiles or fewer
-  images, not seven pages of 32 px.
+- In the Galaxy every per-work file follows the order of `works.json`. The first `shown` works may be
+  shown as images. The others (WikiArt, and works whose licence asks for attribution) are only ever a
+  dot in their own colour, with the title and, when there is one, the link.
+- The Galaxy puts **one** mosaic on the GPU: 24 px tiles, 4096 x 4096 pixels at most, about 85 MB of
+  video memory with its mipmaps (2048 on phones). More images need smaller tiles, not a second page.
+- The map is drawn from `works.json`, `lab.bin` and the two `pos_*.bin`. Titles, links, neighbours and
+  images arrive after it.
 - For a Commons work the larger picture is asked from Wikimedia when a visitor selects it.

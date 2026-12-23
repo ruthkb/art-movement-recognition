@@ -11,17 +11,20 @@ import { cssColour, labsToRgb } from '../../core/oklab.js';
 import { createGalaxy } from './layer.js';
 
 const K = 20;
+const roman = (n) => ['X', 'IX', 'V', 'IV', 'I'].reduce((s, r, k) => { const v = [10, 9, 5, 4, 1][k]; while (n >= v) { s += r; n -= v; } return s; }, '');
+const ordinal = (n) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
 
 export default {
   id: 'galaxy',
   async mount(ctx) {
     const { slots, port, data, t, fmt, options, state, say, signal, from } = ctx;
-    const [works, lab, xyColor, xySiglip, nnColor, nnSiglip] = await Promise.all([
-      data.works(), data.bin('lab.bin'), data.bin('pos_color.bin'), data.bin('pos_siglip.bin'), data.bin('nn_color.bin', 'u4'), data.bin('nn_siglip.bin', 'u4')]);
+    const [works, lab, xyColor, xySiglip] = await Promise.all([
+      data.works(), data.bin('lab.bin'), data.bin('pos_color.bin'), data.bin('pos_siglip.bin')]);
     const n = works.n, rgb = labsToRgb(lab);
     const small = Math.min(screen.width, screen.height) < 700 || (navigator.deviceMemory ?? 8) <= 4;
     const map = port.available ? createGalaxy(n, rgb, { ...works, gpuLimit: 92 }) : null;
-    const near = { color: nnColor, siglip: nnSiglip }, xy = { color: xyColor, siglip: xySiglip };
+    let text = null, near = null; // titles and neighbours arrive after the map: see `rest`
+    const xy = { color: xyColor, siglip: xySiglip };
     let by = state.get('by') === 'siglip' ? 'siglip' : 'color', at = by === 'siglip' ? 1 : 0;
     let only = works.movements.findIndex((m) => m.id === state.get('movement'));
     let picked = -1, tree = null, tied = by; // tied: whose neighbours are drawn
@@ -29,17 +32,8 @@ export default {
 
     // ---- text and controls
     slots.heading.textContent = t('galaxy.ask');
-    let shared = 0;
-    const inCommon = (i) => {
-      let c = 0;
-      for (let a = i * K; a < (i + 1) * K; a++) for (let b = i * K; b < (i + 1) * K; b++) if (nnColor[a] === nnSiglip[b]) { c++; break; }
-      return c;
-    };
-    const step = Math.max(1, Math.floor(n / 20000));
-    let counted = 0;
-    for (let i = 0; i < n; i += step, counted++) shared += inCommon(i);
-    slots.lead.textContent = works.synthetic ? t('galaxy.synthetic', { n: fmt.int(n) }) : t('galaxy.lead', { n: fmt.int(n), common: fmt.one(shared / counted) });
-    slots.note.append(h('p', null, t('galaxy.note')));
+    slots.lead.textContent = works.synthetic ? t('galaxy.synthetic', { n: fmt.int(n) }) : t('galaxy.lead', { n: fmt.int(n), kept: fmt.percent(works.kept) });
+    slots.note.append(h('p', null, t('galaxy.note')), h('p', null, t('galaxy.collection', { n: fmt.int(works.source.twins), before: fmt.percent(works.source.before), after: fmt.percent(works.source.after) })));
     const criterion = segmented({
       label: t('galaxy.by'), value: by, options: ['color', 'siglip'].map((v) => ({ value: v, label: t(`galaxy.${v}`) })), onChange: (v) => arrange(v),
     });
@@ -85,21 +79,24 @@ export default {
 
     // ---- moving between criteria
     function setAt(v) { at = v; if (map) map.uniforms.t.value = v; tree = null; slider.set(v); }
-    let trip = 0, arriving = null;
+    let trip = 0, arriving = null, bound = null; // bound: the places the works are on their way to
     async function arrange(v) {
       if (arriving) await arriving;
       const mine = ++trip, a0 = at, a1 = v === 'siglip' ? 1 : 0;
       by = v;
+      bound = xy[v];
       state.set({ by: v === 'siglip' ? v : null });
       say(t('galaxy.now', { by: t(`galaxy.${v}`) }));
       hint.hide();
       // the old neighbours stay tied on the way, so one sees them part; the new ones take over on arrival
       await port.animate(2200 * Math.max(0.35, Math.abs(a1 - a0)), (k) => { if (mine === trip) setAt(a0 + (a1 - a0) * k); }, (x) => x);
+      if (mine === trip) bound = null;
       if (mine === trip && !signal.aborted) { tied = by; if (picked >= 0) tie(); }
     }
     async function scrub(v) {
       if (arriving) await arriving;
       trip++;
+      bound = null;
       setAt(v);
       const side = v < 0.5 ? 'color' : 'siglip';
       if (side !== by) { by = side; criterion.set(side); state.set({ by: side === 'siglip' ? side : null }); }
@@ -109,10 +106,18 @@ export default {
 
     // ---- choosing a work
     const random = () => { let i; do i = Math.floor(Math.random() * n); while (only >= 0 && works.movement[i] !== only); return i; };
-    const title = (i) => works.title[i] || t('galaxy.untitled');
-    const artist = (i) => works.artists[works.artist[i]];
+    const isShown = (i) => i < works.shown;
+    const title = (i) => (text ? text.title[i] || t('galaxy.untitled') : '…');
+    const artist = (i) => works.artists[works.artist[i]] ?? t('galaxy.unknownArtist');
+    const year = (i) => {
+      const y = text?.year[i], how = text?.yearPrecision[i];
+      if (!text) return '…';
+      if (!y) return t('galaxy.unknownYear');
+      if (how === 'century') return t('galaxy.yearCentury', { n: ctx.lang === 'pt' ? roman(Math.ceil(y / 100)) : ordinal(Math.ceil(y / 100)) });
+      return how === 'decade' ? t('galaxy.yearDecade', { y: Math.floor(y / 10) * 10 }) : how === 'circa' ? t('galaxy.yearCirca', { y }) : String(y);
+    };
     const movement = (i) => works.movements[works.movement[i]][ctx.lang];
-    const neighbours = (kind, i) => Array.from(near[kind].subarray(i * K, (i + 1) * K));
+    const neighbours = (kind, i) => (near ? Array.from(near[kind].subarray(i * K, (i + 1) * K)) : []);
 
     function dress() {
       const close = picked >= 0 ? new Set(neighbours(tied, picked)) : null;
@@ -128,34 +133,34 @@ export default {
 
     function choose(i, { travel = false, quiet = false } = {}) {
       picked = i;
-      state.set({ work: i < 0 ? null : works.id[i] });
+      state.set({ work: i < 0 ? null : text?.id[i] ?? null });
       slots.reading.toggleAttribute('data-filled', i >= 0);
       if (i < 0) { slots.reading.replaceChildren(); map?.tie(-1, null); dress(); return null; }
       describe(i);
       tie();
       if (!quiet) say(t('galaxy.picked', { title: title(i), artist: artist(i) }));
-      return travel && map ? flyTo(map.where(i), Math.max(view.zoom, 2.6)) : null;
+      return travel && map ? flyTo(bound ? bound.subarray(i * 2, i * 2 + 2) : map.where(i), Math.max(view.zoom, 2.6)) : null;
     }
 
     function sprite(i, px) {
       const c = { background: cssColour(lab[i * 3], lab[i * 3 + 1], lab[i * 3 + 2]) };
-      if (works.thumbs && works.showImage[i]) {
+      if (works.thumbs && isShown(i)) {
         const { cols, files } = works.thumbs, page = cols * cols, k = i % page;
         const [x, y] = [k % cols, Math.floor(k / cols)].map((v) => `${(v / (cols - 1)) * 100}%`);
         c.background = `url(${data.base}${files[Math.floor(i / page)]}) ${x} ${y} / ${cols * 100}%`;
       }
-      return h('span.tile', { 'data-image': works.showImage[i], style: { ...c, width: `${px}px`, height: `${px}px` } });
+      return h('span.tile', { 'data-image': isShown(i), style: { ...c, width: `${px}px`, height: `${px}px` } });
     }
 
     function describe(i) {
       const list = { color: neighbours('color', i), siglip: neighbours('siglip', i) };
       const both = new Set(list.color.filter((j) => list.siglip.includes(j)));
       const picture = h('div.picture', null);
-      const src = works.showImage[i] ? imageUrl(works.link[i]) : null;
+      const link = text?.link[i], src = link && isShown(i) ? imageUrl(link) : null;
       if (src) {
         const img = h('img', { src, alt: title(i), referrerpolicy: 'no-referrer', decoding: 'async', onerror: () => img.replaceWith(sprite(i, 128)) });
         picture.append(img);
-      } else picture.append(sprite(i, works.showImage[i] ? 128 : 72));
+      } else picture.append(sprite(i, isShown(i) ? 128 : 72));
       const row = (kind) => h('section.near', { 'data-kind': kind }, h('h4', null, t(kind === 'color' ? 'galaxy.nearColor' : 'galaxy.nearSiglip')),
         h('ul', null, list[kind].map((j) => h('li', null, h('button.go', {
           type: 'button', title: `${title(j)}, ${artist(j)}`, 'aria-label': `${title(j)}, ${artist(j)}, ${movement(j)}`, 'data-both': both.has(j),
@@ -165,12 +170,12 @@ export default {
         h('section.work', null, picture, h('div.about', null,
           h('h3', { lang: 'mul' }, title(i)),
           h('p', null, artist(i)),
-          h('p', null, `${movement(i)}, ${works.year[i] ?? t('galaxy.unknownYear')}`),
-          works.showImage[i] ? null : h('p.only', null, t('galaxy.pointOnly')),
-          works.link[i] ? h('a', { href: works.link[i], target: '_blank', rel: 'noreferrer' }, t('galaxy.source')) : null),
+          h('p', null, `${movement(i)}, ${year(i)}`),
+          isShown(i) ? null : h('p.only', null, t(link ? 'galaxy.pointOnly' : 'galaxy.pointAlone')),
+          link ? h('a', { href: link, target: '_blank', rel: 'noreferrer' }, t('galaxy.source')) : null),
         h('button.close', { type: 'button', onclick: () => { choose(-1); slots.figure.focus({ preventScroll: true }); } }, t('close'))),
-        h('div.nears', null, row('color'), row('siglip'),
-          h('p.common', null, both.size > 1 ? t('galaxy.common', { k: both.size }) : t(both.size ? 'galaxy.commonOne' : 'galaxy.commonNone'))));
+        near ? h('div.nears', null, row('color'), row('siglip'),
+          h('p.common', null, both.size > 1 ? t('galaxy.common', { k: both.size }) : t(both.size ? 'galaxy.commonOne' : 'galaxy.commonNone'))) : '');
     }
 
     // ---- looking around
@@ -227,9 +232,15 @@ export default {
     });
 
     // ---- opening
-    const start = works.id.indexOf(state.get('work') ?? options.start ?? '');
+    const opening = state.get('work') ?? options.start ?? '';
+    let landed = false; // the works are in place
+    const open = () => {
+      if (!landed || !near || picked >= 0) return;
+      const i = text.id.indexOf(opening);
+      if (i >= 0) choose(i, { quiet: true });
+    };
     const arrive = () => {
-      if (!map) { if (start >= 0) choose(start, { quiet: true }); return; }
+      if (!map) { landed = true; return; }
       port.onResize(port.width, port.height);
       const cloud = from?.room === 'cloud' && from.project ? from : null;
       if (cloud && !works.synthetic) {
@@ -254,18 +265,26 @@ export default {
           map.uniforms.birth.value = 1;
           map.route(xy.color, xy.siglip);
           setAt(settle);
-          if (start >= 0) choose(start, { quiet: true });
+          landed = true;
+          open();
           port.invalidate();
         });
       } else {
         map.route(xy.color, xy.siglip);
         setAt(at);
         dress();
-        if (start >= 0) choose(start, { quiet: true });
+        landed = true;
       }
       port.invalidate();
     };
     arrive();
+    const rest = Promise.all([data.texts(), data.bin('nn_color.bin', 'u4'), data.bin('nn_siglip.bin', 'u4')]).then(([words, color, siglip]) => {
+      if (signal.aborted) return;
+      text = words;
+      near = { color, siglip };
+      if (picked >= 0) choose(picked, { quiet: true }); else open();
+    });
+    rest.catch((e) => console.warn('No titles or neighbours:', e.message));
     if (map && works.thumbs) map.loadImages(data.base + works.thumbs.files[0], small).then(() => port.invalidate(), (e) => console.warn('No images:', e.message));
     return { unmount() { map?.dispose(); return { by }; } };
   },

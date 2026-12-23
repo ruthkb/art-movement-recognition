@@ -80,13 +80,20 @@ def fit(X: np.ndarray, Y: np.ndarray, none: list[np.ndarray]):
     X, Y = np.concatenate([X[k], *none]), np.concatenate([Y[k], np.zeros(sum(map(len, none)), int)])
     mean, sd = X.mean(0), X.std(0) + 1e-3
     m = LinearDiscriminantAnalysis(solver="lsqr", shrinkage=0.1, priors=[0.6, 0.2, 0.2]).fit((X - mean) / sd, Y)
-    return lambda x: m.predict_proba((x - mean) / sd)
+    f = lambda x: m.predict_proba((x - mean) / sd)  # noqa: E731
+    f.model, f.mean, f.sd = m, mean, sd
+    return f
+
+
+def groups(names: dict[int, str]) -> np.ndarray:
+    """The teacher's classes -> 0 neither, 1 sky, 2 vegetation, -1 teaches nothing."""
+    return np.array([-1 if names[k] in DOUBT else 1 if names[k] in TEACH["sky"] else 2 if names[k] in TEACH["vegetation"] else 0 for k in range(len(names))])
 
 
 def check(tag: str):
     from common.oklab import from_srgb
     names = {int(k): v.split(",")[0].strip() for k, v in json.loads((segment.MODEL / "config.json").read_text(encoding="utf8"))["id2label"].items()}
-    group = np.array([-1 if names[k] in DOUBT else 1 if names[k] in TEACH["sky"] else 2 if names[k] in TEACH["vegetation"] else 0 for k in range(len(names))])
+    group = groups(names)
     eye = {r["id"]: (r["sky"], r["vegetation"]) for r in csv.DictReader((ROOT / "data_manifest/elements_pilot.csv").open(encoding="utf8"))}
     twins = json.loads((OUT / "twins.json").read_text())
     pilot = json.loads((OUT / "pilot.json").read_text())

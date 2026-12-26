@@ -1,16 +1,18 @@
 """What the "try a painting" page needs, from the SigLIP 2 embeddings -> data/atlas/photo/
 
-    model.bin     float16: weights (29 x 768) and intercepts (29) of the movements, weights (2 x 768)
+    model.bin     float16: the network of learn.py (768 x 768, 768, 29 x 768, 29), weights (2 x 768)
                   and intercepts (2) of "nothing recognisable" and "at most partly" (time/abstraction.py),
                   then the mean (768) and the axes (256 x 768) that shorten an embedding
-    near.bin      int8 (works x 256): the works that can be shown, shortened, of length 127
-    photo.json    movements, and per work: title, artist, year, movement, page
-    im/<n>.webp   the same works, at most 200 px: public domain and CC0 only
+    near.bin      int8 (works x 256): the works that can be named, shortened, of length 127
+    photo.json    movements; works: title, artist, year, movement, page; then, for a work without a
+                  picture, its mean colour in the place of the page
+    im/<n>.webp   the works with a page, at most 200 px: public domain and CC0 only
 
-The movements are learned from at most 12 works per artist and 900 per movement, every movement
-with the same weight. --test splits by artist: nobody's work is used to judge their own.
+The page gives, for each movement it proposes, the nearest works of that movement. Movements with fewer
+than ENOUGH pictures in the public domain, most of them of the last century, are completed with works
+that are only named, with a circle in their mean colour.
 
-    python -I -X utf8 -W ignore scripts/atlas/photo/build.py [--test]        about 1 min each
+    python -I -X utf8 -W ignore scripts/atlas/photo/build.py        after learn.py; about 1 min
 """
 from __future__ import annotations
 
@@ -30,11 +32,12 @@ from PIL import Image  # noqa: E402
 from sklearn.linear_model import LogisticRegression  # noqa: E402
 
 from common.movements import ENGLISH  # noqa: E402
+from common.oklab import to_srgb  # noqa: E402
 from export_cloud import NAMED, PORTUGUESE  # noqa: E402
 
 ATLAS, OUT = ROOT / "data/atlas", ROOT / "data/atlas/photo"
-PER_ARTIST, PER_MOVEMENT, SHOWN, AXES = 12, 900, 1500, 256
-NO_ARTIST = ("Prehistory", "Antiquity")  # elsewhere a work to show needs a name and a date
+ENOUGH, NAMES, AXES = 15, 120, 256  # shown works from which a movement needs no others; how many it gets
+NO_ARTIST = ("Prehistory", "Antiquity", "Graffiti")  # elsewhere a work to show needs a name and a date
 
 
 def unit(x):
@@ -60,33 +63,22 @@ def main():
     E = np.load(ATLAS / "siglip.npy", mmap_mode="r")
     who, mov = lambda r: r["artist"] or r["group"] or r["id"], lambda r: r["movement"]
     fine = [i for i, r in enumerate(T) if r["movement"] and not (r["left_out"] or r["grey"] or r["framed"])]
-    pick = deal(T, [fine[j] for j in rng.permutation(len(fine))], who, mov, PER_ARTIST, PER_MOVEMENT)
-    names = sorted({T[i]["movement"] for i in pick}, key=lambda m: int(m.split(" ")[0]))
-    y = np.array([names.index(T[i]["movement"]) for i in pick])
-    X = unit(E[pick])
+    names = sorted({T[i]["movement"] for i in fine}, key=lambda m: int(m.split(" ")[0]))
 
-    def learn(x, t):
-        return LogisticRegression(C=10, max_iter=250, class_weight="balanced").fit(x, t)
-
-    if "--test" in sys.argv:
-        g = np.unique([who(T[i]) for i in pick], return_inverse=True)[1]
-        fold = rng.permutation(g.max() + 1)[g] % 5
-        rank = np.zeros(len(y), int)
-        for k in range(5):
-            m, s = learn(X[fold != k], y[fold != k]), np.full((int((fold == k).sum()), len(names)), -np.inf)
-            s[:, m.classes_] = m.decision_function(X[fold == k])
-            rank[fold == k] = (s > s[np.arange(len(s)), y[fold == k]][:, None]).sum(1)
-        for n in (1, 3):
-            print(f"among the first {n}: {np.mean([(rank[y == c] < n).mean() for c in range(len(names))]):.3f}, every movement the same weight")
-        return
-
+    text = json.loads((ROOT / "atlas/public/data/works_text.json").read_text(encoding="utf8"))["id"]  # the order of lab.bin
+    lab = dict(zip(text, np.fromfile(ROOT / "atlas/public/data/lab.bin", "<f4").reshape(-1, 3)))
+    colour = lambda r: "#" + to_srgb(lab[r["id"]]).tobytes().hex()  # noqa: E731
     # ---- the works to show: public domain, a wide range of artists
     can = [i for i in fine if T[i]["show_image"] and T[i]["source"] != "wikiart" and T[i]["link"] and T[i]["title"] and T[i]["medium"] in ("painting", "")
            and ((T[i]["artist"] and T[i]["year"]) or ENGLISH[T[i]["movement"]] in NO_ARTIST)]
-    learned = {int(i) for i in pick}
-    shown = deal(T, [can[j] for j in rng.permutation(len(can))], who, mov, 10, 110)
-    shown = np.sort(rng.permutation(shown)[:SHOWN])
+    pictures = np.sort(deal(T, [can[j] for j in rng.permutation(len(can))], who, mov, 10, 110))
+    few = {m for m in names if sum(T[i]["movement"] == m for i in pictures) < ENOUGH}
+    rest = [i for i in fine if T[i]["movement"] in few and not T[i]["show_image"] and T[i]["artist"] and T[i]["title"] and not T[i]["cut_title"] and T[i]["id"] in lab]
+    named = np.sort(deal(T, [rest[j] for j in rng.permutation(len(rest))], who, mov, 8, NAMES))
+    shown = np.concatenate([pictures, named])  # the first len(pictures) have a file
     seen = {int(i) for i in shown}
+    print("pictures:", {ENGLISH[m]: sum(T[i]["movement"] == m for i in pictures) for m in names})
+    print("completed with names only:", [ENGLISH[m] for m in names if m in few])
     mean = E[can].astype(np.float32).mean(0)
     V = unit(E[shown]) - mean
     axes = np.linalg.svd(unit(E[can]) - mean, full_matrices=False)[2][:AXES]
@@ -97,27 +89,30 @@ def main():
     full, small = np.argsort(-(q @ unit(E[shown]).T), 1)[:, :6], np.argsort(-(unit((q - mean) @ axes.T) @ short.T), 1)[:, :6]
     print(f"{len(shown)} works to show; of the 6 nearest, {np.mean([len(set(a) & set(b)) / 6 for a, b in zip(full, small)]):.0%} stay the same with {AXES} numbers")
 
-    m = learn(X, y)
+    with np.load(OUT / "head.npz") as z:
+        head = [z[k] for k in ("w", "b", "w2", "b2")]
     s = list(csv.DictReader(open(ROOT / "data_manifest/abstract_sample.csv", encoding="utf8")))
     row = {r["id"]: i for i, r in enumerate(T)}
     Z, kind = unit(np.stack([E[row[r["id"]]] for r in s])), np.array([r["shows"] for r in s])
     two = [LogisticRegression(C=10, max_iter=2000).fit(Z, t) for t in (kind == "nothing", kind != "things")]
 
     (OUT / "im").mkdir(parents=True, exist_ok=True)
-    np.concatenate([a.ravel() for a in (m.coef_, m.intercept_, np.concatenate([t.coef_ for t in two]), np.concatenate([t.intercept_ for t in two]), mean, axes)]).astype("<f2").tofile(OUT / "model.bin")
+    np.concatenate([a.ravel() for a in (*head, np.concatenate([t.coef_ for t in two]), np.concatenate([t.intercept_ for t in two]), mean, axes)]).astype("<f2").tofile(OUT / "model.bin")
     np.round(short * 127).astype(np.int8).tofile(OUT / "near.bin")
     file = lambda i: (ROOT / "data/images" if T[i]["source"] == "base" else ATLAS / "images") / f"{T[i]['id']}.jpg"  # noqa: E731
-    for n, i in enumerate(shown):
+    for f in (OUT / "im").glob("*.webp"):
+        f.unlink()
+    for n, i in enumerate(pictures):
         im = Image.open(file(i)).convert("RGB")
         im.thumbnail((200, 200), Image.LANCZOS)
         im.save(OUT / f"im/{n}.webp", quality=70, method=5)
-    spare = [i for i in can if i not in seen and i not in learned]  # to try the page with: neither learned from nor shown
+    spare = [i for i in can if i not in seen]
     json.dump({
         "movements": [{"en": NAMED.get(ENGLISH[x], ENGLISH[x]), "pt": PORTUGUESE.get(ENGLISH[x], ENGLISH[x])} for x in names],
-        "works": [[" ".join(T[i]["title"].split()).strip("\"'. ")[:80], T[i]["artist"] or "", T[i]["year"], names.index(T[i]["movement"]), T[i]["link"]] for i in shown],
+        "works": [[" ".join(T[i]["title"].split()).strip("\"'. ")[:80], T[i]["artist"] or "", T[i]["year"], names.index(T[i]["movement"]), *([T[i]["link"]] if n < len(pictures) else [None, colour(T[i])])] for n, i in enumerate(shown)],
     }, open(OUT / "photo.json", "w", encoding="utf8"), ensure_ascii=False, separators=(",", ":"))
     json.dump([T[i]["id"] for i in spare], open(OUT / "spare.json", "w"))
-    print(f"{len(pick)} works learned from; {sum(f.stat().st_size for f in (OUT / 'im').iterdir()) / 1e6:.1f} MB of pictures; {len(spare)} works free to use as samples")
+    print(f"{len(pictures)} with a picture, {len(named)} named only; {sum(f.stat().st_size for f in (OUT / 'im').iterdir()) / 1e6:.1f} MB of pictures")
 
 
 if __name__ == "__main__":

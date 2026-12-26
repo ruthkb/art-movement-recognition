@@ -51,7 +51,6 @@
 .swatch i { flex: 1; }
 .onward li { padding: .35rem 0; border-top: 1px solid var(--line); }
 .onward a { font-weight: 700; text-underline-offset: .3em; }
-.onward .soon { font-weight: 400; }
 
 @media (min-width: 1101px) and (min-height: 800px) { .room[data-room="origin"][data-view="story"] .reading { font-size: .9375rem; } }
 @media (max-width: 1100px) and (min-width: 761px) {

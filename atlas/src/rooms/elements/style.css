@@ -1,0 +1,39 @@
+/* The room's own parts. The shared slots are laid out by src/style.css; nothing here restyles them. */
+.landscape { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.periods { position: absolute; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.period { position: relative; cursor: pointer; }
+.period span { position: absolute; left: 0; right: 0; top: var(--axis); height: 30px; display: grid; place-items: center start; font-size: .75rem; font-variant-numeric: tabular-nums; }
+.period:hover span { text-decoration: underline; text-underline-offset: .3em; }
+.period[aria-pressed="true"] span { font-weight: 800; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .3em; }
+.period:focus-visible { outline-offset: 1px; z-index: 1; }
+[data-room="elements"] .figure { cursor: default; }
+.which { position: absolute; left: 0; top: 0; font-weight: 700; pointer-events: none; }
+
+.elements-panel { position: fixed; z-index: 11; right: var(--edge); top: 11.4rem; bottom: 7.8rem; width: 20.5rem; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--ink) transparent; padding: 0 .7rem .5rem 0;
+  display: grid; gap: .5rem; align-content: start; justify-items: start; background: var(--ground); }
+.elements-panel > * { min-width: 0; }
+.elements-panel h2 { font-size: 1.0625rem; font-weight: 700; line-height: 1.25; }
+.elements-panel p + h2 { margin-top: .9rem; }
+.elements-panel .years-title { font-size: 1.5rem; font-weight: 500; letter-spacing: -.02em; }
+.elements-panel h3 { font-weight: 700; padding-top: .8rem; }
+.elements-panel .small { color: var(--soft); font-size: .75rem; line-height: 1.45; }
+.mix { display: flex; justify-self: stretch; height: 26px; }
+.mix i { flex: var(--w) 0 0; min-width: 0; }
+.families { display: flex; flex-wrap: wrap; gap: .15rem .9rem; font-size: .75rem; }
+.families li { display: flex; align-items: center; gap: .4em; }
+.families i { width: 11px; height: 11px; outline: 1px solid var(--line); outline-offset: -1px; }
+.pairs { display: grid; gap: .9rem; justify-self: stretch; padding-top: .3rem; }
+.pairs li { display: grid; grid-template-columns: 116px 116px; gap: .35rem .6rem; align-items: end; }
+.pairs .about-work { grid-column: 1 / -1; display: grid; gap: .1rem; line-height: 1.4; overflow-wrap: anywhere; }
+.pairs a { text-underline-offset: .25em; }
+.cutout { display: block; background-repeat: no-repeat; }
+
+@media (max-width: 760px) {
+  .elements-panel { position: static; width: auto; margin: 0 var(--edge); padding: 0; overflow: visible; }
+  .period span { font-size: .625rem; place-items: center; }
+  .period:nth-child(even) span { display: none; }
+  .period:nth-child(even)[aria-pressed="true"] span { display: grid; }
+  .period:has(+ .period[aria-pressed="true"]) span, .period[aria-pressed="true"] + .period span { display: none; }
+  .which { left: var(--edge); }
+  .elements-panel .act { min-height: 44px; }
+}

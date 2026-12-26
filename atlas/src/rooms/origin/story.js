@@ -2,7 +2,6 @@
 // can and cannot tell, with the room that takes each question further.
 
 import { button, h } from '../../core/controls.js';
-import { loadRoom } from '../index.js';
 
 // As written in the 2015 report (README.md, METHOD.md): 25 movements, 1,000 validation images. Not re-run.
 export const REPORTED_2015 = { bic: 0.396, unser: 0.244, v1: 0.444, v2: 0.664, pair: 0.98 };
@@ -16,9 +15,7 @@ export function story({ t, fmt }, dark, seeDark) {
   const swatch = (name, ...colours) => h('span.swatch', { role: 'img', 'aria-label': name }, colours.map((c) => h('i', { style: { background: c } })));
   const grey = 'rgb(127.5 127.5 127.5)'; // the mean of the two halves, channel by channel
   const rooms = ['cloud', 'galaxy', 'harmony', 'elements'].map((id) => {
-    const soon = h('span.soon');
-    loadRoom(id).then((room) => { if (room.placeholder) soon.textContent = ` (${t('soon').toLowerCase()})`; }, () => {});
-    return h('li', null, h('a', { href: `#${id}` }, t(`rooms.${id}`)), ' ', t(`origin.story.to.${id}`), soon);
+    return h('li', null, h('a', { href: `#${id}` }, t(`rooms.${id}`)), ' ', t(`origin.story.to.${id}`));
   });
   const part = (key, ...body) => h('section', null, h('h2', null, t(`origin.story.${key}`)), ...body);
   const p = (key, vars) => h('p', null, t(`origin.story.${key}`, vars));

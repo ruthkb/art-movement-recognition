@@ -32,6 +32,15 @@ def from_srgb(rgb: np.ndarray) -> np.ndarray:
     return (np.cbrt(lin @ _M1.T.astype(np.float32)) @ _M2.T.astype(np.float32)).reshape(rgb.shape)
 
 
+def to_srgb(lab: np.ndarray) -> np.ndarray:
+    """OKLab (..., 3) -> uint8 sRGB, clipped to what a screen can show."""
+    L, a, b = np.moveaxis(np.asarray(lab, dtype=float), -1, 0)
+    l, m, s = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, (L - 0.0894841775 * a - 1.291485548 * b) ** 3
+    rgb = np.stack([4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+                    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s], -1).clip(0, 1)
+    return np.round(np.where(rgb <= 0.0031308, 12.92 * rgb, 1.055 * rgb ** (1 / 2.4) - 0.055) * 255).astype(np.uint8)
+
+
 def bin_index(lab: np.ndarray) -> np.ndarray:
     li = np.clip((lab[..., 0] * NL).astype(int), 0, NL - 1)
     ai = np.clip(np.floor((lab[..., 1] - AB0) / STEP).astype(int), 0, NA - 1)

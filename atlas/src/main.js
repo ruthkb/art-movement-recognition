@@ -63,7 +63,7 @@ async function go(id, first = false) {
   const from = room?.close() ?? null;
   const slots = makeSlots('h1');
   const about = h('details.about-room', null, h('summary', null, text.lang === 'pt' ? 'Como ler' : 'How to read it'), slots.note, h('p.measured', null, t('measured')));
-  const article = h('article.room', { 'data-room': id, 'data-soon': Boolean(module.placeholder) },
+  const article = h('article.room', { 'data-room': id },
     h('div.words', null, slots.heading, slots.lead), slots.figure, slots.controls, slots.reading, about);
   main.replaceChildren(article);
   article.setAttribute('aria-busy', 'true');

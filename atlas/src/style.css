@@ -110,12 +110,6 @@ body { background: var(--ground); color: var(--ink); height: 100dvh; overflow: h
 @media (min-width: 1001px) and (max-width: 1520px) { [data-room="galaxy"] .controls { right: calc(var(--edge) + 20.5rem); } }
 @media (min-width: 761px) and (max-width: 1000px) { [data-room="galaxy"] .reading { bottom: 11rem; } }
 
-/* rooms still to come */
-.room[data-soon] .figure { display: none; }
-.room[data-soon] .words { top: 32vh; grid-template-columns: minmax(0, 46rem); }
-.room[data-soon] .heading { font-size: clamp(2rem, 4.4vw, 4rem); }
-.soon { font-weight: 700; }
-
 /* works pass under the text when one zooms in: the text keeps its own piece of ground */
 .brand, .languages, .heading, .lead, .controls > *, .about-room, [data-room="galaxy"] .reading { background: var(--ground); box-shadow: 0 0 0 .55rem var(--ground); }
 .heading { justify-self: start; }
@@ -156,6 +150,5 @@ body { background: var(--ground); color: var(--ink); height: 100dvh; overflow: h
   [data-room="galaxy"] .reading { position: static; width: auto; margin: 0 var(--edge); display: none; }
   [data-room="galaxy"] .reading[data-filled] { display: block; }
   .near .go { min-height: 32px; }
-  .room[data-soon] .heading { margin-top: 22vh; font-size: 2rem; }
 }
 .controls > * { pointer-events: auto; }

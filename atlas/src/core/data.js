@@ -48,7 +48,7 @@ export function syntheticData(real, n) {
   const works = real.works().then((w) => {
     const rep = (a) => Array.from({ length: n }, (_, i) => a[i % w.n]);
     return {
-      ...w, n, shown: 0, thumbs: null, synthetic: true, artist: rep(w.artist), movement: rep(w.movement),
+      ...w, n, shown: 0, credited: [], thumbs: null, synthetic: true, artist: rep(w.artist), movement: rep(w.movement),
     };
   });
   return {
@@ -66,6 +66,15 @@ export function syntheticData(real, n) {
       return real.bin(name, type);
     },
   };
+}
+
+/** Tile of a work in the mosaic, -1 without one: first the works free of conditions, then those with a credit. */
+export function tiles({ n, shown, credited = [], thumbs }) {
+  const at = new Int32Array(n).fill(-1);
+  if (!thumbs) return at;
+  for (let i = 0; i < shown; i++) at[i] = i;
+  credited.forEach((i, k) => { at[i] = shown + k; });
+  return at;
 }
 
 /** An image address for a work that may be shown, worked out from its page. null: none known. */

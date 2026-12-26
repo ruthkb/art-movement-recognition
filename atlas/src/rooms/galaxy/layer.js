@@ -17,7 +17,7 @@ const GLSL_MOVE = /* glsl */`
     return (mix(p0, p1, k) - centre) * scale;
   }`;
 
-export function createGalaxy(n, rgb, { thumbs, shown, gpuLimit }) {
+export function createGalaxy(n, rgb, { thumbs, tileOf, gpuLimit }) {
   const uniforms = {
     t: { value: 0 }, centre: { value: new Vector2() }, scale: { value: new Vector2(1, 1) }, size: { value: 4 }, birth: { value: 1 },
     limit: { value: gpuLimit }, atlas: { value: null }, hasAtlas: { value: 0 }, cols: { value: thumbs?.cols ?? 1 }, tilePx: { value: thumbs?.tile ?? 1 },
@@ -27,7 +27,7 @@ export function createGalaxy(n, rgb, { thumbs, shown, gpuLimit }) {
   const delay = new Float32Array(n), tile = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     delay[i] = (i * 0.61803398875) % 1;
-    tile[i] = thumbs && i < shown ? i : -1; // one page of images on the GPU: see README
+    tile[i] = tileOf[i]; // one page of images on the GPU: see README
   }
   const look = new BufferAttribute(new Float32Array(n * 2).fill(1), 2); // presence 0..1, size factor
   const old = new BufferAttribute(new Uint8Array(n).fill(1), 1); // 1: was already on screen in the last room

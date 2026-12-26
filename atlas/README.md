@@ -17,8 +17,8 @@ npm test                                     # OKLab against its published value
 npm run build                                # static site -> dist/ (takes public/data/ with it)
 ```
 
-`dist/` contains mosaics of small images, all of public-domain and CC0 works; images from WikiArt are
-never in it. The published copy is a folder of the portfolio,
+`dist/` contains mosaics of small images: public-domain and CC0 works and, in the Galaxy only, photos
+whose licence asks for a credit, which goes with them. Images from WikiArt are never in it. The published copy is a folder of the portfolio,
 [ruthkb-minimal](https://ruthkb.github.io/ruthkb-minimal/research/art-movement-recognition/atlas/).
 
 `?lang=pt` or `?lang=en` sets the language. `?n=100000` replaces the works by that many made-up
@@ -54,8 +54,10 @@ Rebuild them, from the root of the repository and one after the other, whenever
     python -I -X utf8 scripts/atlas/elements/build.py   Elements
 
 - In the Galaxy every per-work file follows the order of `works.json`. The first `shown` works may be
-  shown as images. The others (WikiArt, and works whose licence asks for attribution) are only ever a
-  dot in their own colour, with the title and, when there is one, the link.
+  shown as images. So may the rows in `credited`, always with the credit of the photo: next to the work
+  when it is chosen, and in `data/credits.html`. `scripts/atlas/credits.py` finds whom to credit and says
+  which works stay out (graffiti, painters who died after 1955). All the others are only ever a dot in
+  their own colour, with the title and, when there is one, the link.
 - The Galaxy puts **one** mosaic on the GPU: 24 px tiles, 4096 x 4096 pixels at most, about 85 MB of
   video memory with its mipmaps (2048 on phones). More images need smaller tiles, not a second page.
 - The map is drawn from `works.json`, `lab.bin` and the two `pos_*.bin`. Titles, links, neighbours and

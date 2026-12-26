@@ -6,7 +6,7 @@
 
 import { quadtree } from 'd3';
 import { button, gestures, h, range, segmented, select, tip, zoomers } from '../../core/controls.js';
-import { imageUrl } from '../../core/data.js';
+import { imageUrl, tiles } from '../../core/data.js';
 import { cssColour, labsToRgb } from '../../core/oklab.js';
 import { createGalaxy } from './layer.js';
 
@@ -22,7 +22,8 @@ export default {
       data.works(), data.bin('lab.bin'), data.bin('pos_color.bin'), data.bin('pos_siglip.bin')]);
     const n = works.n, rgb = labsToRgb(lab);
     const small = Math.min(screen.width, screen.height) < 700 || (navigator.deviceMemory ?? 8) <= 4;
-    const map = port.available ? createGalaxy(n, rgb, { ...works, gpuLimit: 92 }) : null;
+    const tileOf = tiles(works), creditOf = new Map((works.credited ?? []).map((i, k) => [i, k]));
+    const map = port.available ? createGalaxy(n, rgb, { thumbs: works.thumbs, tileOf, gpuLimit: 92 }) : null;
     let text = null, near = null; // titles and neighbours arrive after the map: see `rest`
     const xy = { color: xyColor, siglip: xySiglip };
     let by = state.get('by') === 'siglip' ? 'siglip' : 'color', at = by === 'siglip' ? 1 : 0;
@@ -33,7 +34,8 @@ export default {
     // ---- text and controls
     slots.heading.textContent = t('galaxy.ask');
     slots.lead.textContent = works.synthetic ? t('galaxy.synthetic', { n: fmt.int(n) }) : t('galaxy.lead', { n: fmt.int(n), kept: fmt.percent(works.kept) });
-    slots.note.append(h('p', null, t('galaxy.note')), h('p', null, t('galaxy.collection', { n: fmt.int(works.source.twins), before: fmt.percent(works.source.before), after: fmt.percent(works.source.after) })));
+    slots.note.append(h('p', null, t('galaxy.note')), h('p', null, t('galaxy.collection', { n: fmt.int(works.source.twins), before: fmt.percent(works.source.before), after: fmt.percent(works.source.after) })),
+      works.credited?.length ? h('p', null, `${t('galaxy.credits', { n: fmt.int(works.credited.length) })} `, h('a', { href: `${data.base}credits.html`, target: '_blank' }, t('galaxy.creditsPage')), '.') : '');
     const criterion = segmented({
       label: t('galaxy.by'), value: by, options: ['color', 'siglip'].map((v) => ({ value: v, label: t(`galaxy.${v}`) })), onChange: (v) => arrange(v),
     });
@@ -106,7 +108,14 @@ export default {
 
     // ---- choosing a work
     const random = () => { let i; do i = Math.floor(Math.random() * n); while (only >= 0 && works.movement[i] !== only); return i; };
-    const isShown = (i) => i < works.shown;
+    const isShown = (i) => tileOf[i] >= 0;
+    /** Who took the photo and under which licence, for the works that are shown on that condition. */
+    const credit = (i) => {
+      const c = text?.credit?.[creditOf.get(i)];
+      if (!c) return null;
+      const [who, sent, source, k] = c, [licence, href] = text.licences[k];
+      return { who: t(sent ? 'galaxy.sentBy' : 'galaxy.photoBy', { who }), source: source ? t('galaxy.photoFrom', { source }) : '', licence, href };
+    };
     const title = (i) => (text ? text.title[i] || t('galaxy.untitled') : '…');
     const artist = (i) => works.artists[works.artist[i]] ?? t('galaxy.unknownArtist');
     const year = (i) => {
@@ -145,9 +154,9 @@ export default {
     function sprite(i, px) {
       const c = { background: cssColour(lab[i * 3], lab[i * 3 + 1], lab[i * 3 + 2]) };
       if (works.thumbs && isShown(i)) {
-        const { cols, files } = works.thumbs, page = cols * cols, k = i % page;
+        const { cols, files } = works.thumbs, k = tileOf[i];
         const [x, y] = [k % cols, Math.floor(k / cols)].map((v) => `${(v / (cols - 1)) * 100}%`);
-        c.background = `url(${data.base}${files[Math.floor(i / page)]}) ${x} ${y} / ${cols * 100}%`;
+        c.background = `url(${data.base}${files[0]}) ${x} ${y} / ${cols * 100}%`;
       }
       return h('span.tile', { 'data-image': isShown(i), style: { ...c, width: `${px}px`, height: `${px}px` } });
     }
@@ -156,6 +165,7 @@ export default {
       const list = { color: neighbours('color', i), siglip: neighbours('siglip', i) };
       const both = new Set(list.color.filter((j) => list.siglip.includes(j)));
       const picture = h('div.picture', null);
+      const owed = credit(i);
       const link = text?.link[i], src = link && isShown(i) ? imageUrl(link) : null;
       if (src) {
         const img = h('img', { src, alt: title(i), referrerpolicy: 'no-referrer', decoding: 'async', onerror: () => img.replaceWith(sprite(i, 128)) });
@@ -172,6 +182,7 @@ export default {
           h('p', null, artist(i)),
           h('p', null, `${movement(i)}, ${year(i)}`),
           isShown(i) ? null : h('p.only', null, t(link ? 'galaxy.pointOnly' : 'galaxy.pointAlone')),
+          owed ? h('p.credit', null, `${owed.who}${owed.source}. `, owed.href ? h('a', { href: owed.href, target: '_blank', rel: 'noreferrer license' }, owed.licence) : owed.licence) : null,
           link ? h('a', { href: link, target: '_blank', rel: 'noreferrer' }, t('galaxy.source')) : null),
         h('button.close', { type: 'button', onclick: () => { choose(-1); slots.figure.focus({ preventScroll: true }); } }, t('close'))),
         near ? h('div.nears', null, row('color'), row('siglip'),
@@ -215,8 +226,9 @@ export default {
       hover: (x, y) => {
         const i = x === null || port.tweens.size ? -1 : pick(x, y);
         if (i < 0) { hint.hide(); return; }
-        const [sx, sy] = toScreen(map.where(i));
-        hint.show(sx, sy, sprite(i, 64), h('strong', null, title(i)), h('span.row', null, artist(i)), h('span.row', null, movement(i)));
+        const [sx, sy] = toScreen(map.where(i)), owed = credit(i);
+        hint.show(sx, sy, sprite(i, 64), h('strong', null, title(i)), h('span.row', null, artist(i)), h('span.row', null, movement(i)),
+          owed ? h('span.row.credit', null, `${owed.who}, ${owed.licence}`) : '');
       },
       key: (e) => {
         const s = 60 / view.zoom, go = { ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, s], ArrowDown: [0, -s] }[e.key];

@@ -3,16 +3,20 @@
     works.json         columnar: movement and artist (indexes; artist -1: not known) and `kept`, the
                        share of works with any of their 20 nearest by colour also among the 20 by SigLIP 2; the
                        artists and movements lists; `shown`: the first so many works may be shown as
-                       images; `thumbs`: the mosaic
+                       images, free of conditions; `credited`: the rows of the works that may be shown
+                       next to a credit; `thumbs`: the mosaic, the first ones and then the credited
     works_text.json    id, title, year (or null), yearPrecision; `link` for the works that have a page
-                       (they come first). Read after the map is on screen
+                       (they come first); `credit`, one per credited row: who, 1 if that is only who sent the
+                       photo, its source, licence (index of `licences`: name, address). Read after the
+                       map is on screen
+    credits.html       the same credits as a page, one line per photo
     lab.bin            float32 L, a, b per work: mean lightness, mean chroma, and the hue averaged
                        with each pixel's chroma as its weight (OKLab)
     pos_color.bin      float32 x, y per work in -1..1: UMAP of the work's colour histogram
     pos_siglip.bin     float32 x, y per work in -1..1: UMAP of the SigLIP 2 embedding
     nn_color.bin       uint32 per work: its 20 nearest works by colour histogram (Hellinger)
     nn_siglip.bin      uint32 per work: its 20 nearest works by SigLIP 2 (cosine)
-    thumbs_0.webp      one mosaic of 24 px tiles, in works order, public-domain and CC0 works only
+    thumbs_0.webp      one mosaic of 24 px tiles, public-domain and CC0 works, then those with a credit
 
 Every .bin file follows the order of works.json: works that may be shown, then the others with a
 page, then WikiArt's, each part shuffled once. The works are the ones the Cloud counts (paintings and
@@ -30,14 +34,19 @@ source is still there. Colour does not have the problem.
 Neighbours are exact and measured in the original space, never in the drawing. The maps start from
 those same neighbours. A UMAP has no axes: only who is close to whom can be read, and only roughly.
 
-    python -I -X utf8 scripts/atlas/build_galaxy.py        about 7 minutes
+    python -I -X utf8 scripts/atlas/build_galaxy.py             about 7 minutes
+    python -I -X utf8 scripts/atlas/build_galaxy.py --images    only the images and their credits: the
+                                                                maps and neighbours stay as they are
 """
 from __future__ import annotations
 
+import csv
+import html
 import json
 import sys
 import time
 import zlib
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -187,14 +196,64 @@ def layout(name: str, x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 def mosaic(rows: list[dict]) -> dict:
     cols = int(np.ceil(np.sqrt(len(rows))))
     assert cols * TILE <= 4096, "more than one 4096 px page: use smaller tiles"
-    sheet = Image.new("RGB", (cols * TILE, cols * TILE))
-    for k, r in enumerate(rows):
+
+    def tile(r: dict) -> Image.Image:
         folder = DATA / "images" if r["source"] == "base" else ATLAS / "images"
         with Image.open(folder / f"{r['id']}.jpg") as im:
             im.draft("RGB", (TILE * 4, TILE * 4))
-            sheet.paste(ImageOps.fit(to_srgb(im), (TILE, TILE), Image.LANCZOS), (k % cols * TILE, k // cols * TILE))
+            return ImageOps.fit(to_srgb(im), (TILE, TILE), Image.LANCZOS)
+
+    sheet = Image.new("RGB", (cols * TILE, cols * TILE))
+    with ThreadPoolExecutor(6) as pool:
+        for k, im in enumerate(pool.map(tile, rows)):
+            sheet.paste(im, (k % cols * TILE, k // cols * TILE))
     sheet.save(OUT / "thumbs_0.webp", quality=78, method=4)
     return {"tile": TILE, "cols": cols, "files": ["thumbs_0.webp"]}
+
+
+def credits(rows: list[dict], shown: int, hidden: set[str]) -> tuple[list[int], list[list], list[list[str]]]:
+    """Rows that may be shown with a credit (credits.py), their credits, and the licences these point to."""
+    from credits import OUT as LIST, asks
+    given = {r["id"]: r for r in csv.DictReader(open(LIST, encoding="utf8"))}
+    at = [k for k, r in enumerate(rows) if k >= shown and r["id"] in given and r["id"] not in hidden]
+    assert all(asks(rows[k]) and rows[k]["source"] != "wikiart" for k in at)
+    kinds = sorted({(given[rows[k]["id"]]["licence"], given[rows[k]["id"]]["licence_url"]) for k in at})
+    where = {v: n for n, v in enumerate(kinds)}
+    said = [given[rows[k]["id"]] for k in at]
+    return at, [[c["credit"], int(c["role"] == "upload"), c["source"], where[c["licence"], c["licence_url"]]] for c in said], [list(v) for v in kinds]
+
+
+def credits_page(rows: list[dict], said: list[list], kinds: list[list[str]]):
+    e = html.escape
+    line = [f'<li><a href="{e(r["link"])}">{e(" ".join(r["title"].split())[:140] or "Untitled")}</a>, {e(r["artist"] or place(r["group"]))}. '
+            f'{"Sent by / Enviada por" if up else "Photo / Foto"}: {e(who)}{f" ({e(source)})" if source else ""}. '
+            + (f'<a href="{e(kinds[k][1])}">{e(kinds[k][0])}</a>' if kinds[k][1] else e(kinds[k][0])) + "</li>"
+            for r, (who, up, source, k) in sorted(zip(rows, said), key=lambda x: (x[0]["artist"] or "~", x[0]["title"]))]
+    (OUT / "credits.html").write_text(f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Atlas cromático: photo credits / créditos das fotos</title>
+<style>body{{font:16px/1.5 system-ui,sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem;color:#1a1a1a;background:#fff}}a{{color:inherit}}li{{margin:.35rem 0;overflow-wrap:anywhere}}</style></head><body>
+<h1>Photo credits</h1>
+<p>These {len(said):,} photographs come from Wikimedia Commons under licences that ask for a credit. In the Atlas they were made smaller, and the thumbnails are cropped to a square; each keeps its own licence. The other images are in the public domain or CC0.</p>
+<p lang="pt">Estas {f"{len(said):,}".replace(",", ".")} fotos vêm do Wikimedia Commons, com licenças que pedem crédito. No Atlas elas foram reduzidas, e as miniaturas são recortes quadrados; cada uma mantém a própria licença. As outras imagens são de domínio público ou CC0.</p>
+<ul>
+{chr(10).join(line)}
+</ul></body></html>
+""", encoding="utf8", newline="\n")
+
+
+def dump(name: str, d: dict):
+    (OUT / name).write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf8")
+
+
+def images(info: dict, text: dict, rows: list[dict], shown: int, hidden: set[str]):
+    """Writes the mosaic, the credits and the two files that point to them."""
+    at, said, kinds = credits(rows, shown, hidden)
+    some = [rows[k] for k in at]
+    dump("works.json", info | {"shown": shown, "credited": at, "thumbs": mosaic(rows[:shown] + some)})
+    dump("works_text.json", text | {"credit": said, "licences": kinds})
+    credits_page(some, said, kinds)
+    print(f"{shown} works with image, {len(at)} more with credit")
 
 
 def main():
@@ -203,6 +262,10 @@ def main():
     hidden = {x.split("#")[0].strip() for x in open(ROOT / "viz/exclude_examples.txt", encoding="utf8")} - {""}
     shown = sum(r["show_image"] for r in rows)
     assert all(r["show_image"] and r["source"] != "wikiart" and r["id"] not in hidden for r in rows[:shown])
+    if "--images" in sys.argv:
+        info, text = (json.loads((OUT / f).read_text(encoding="utf8")) for f in ("works.json", "works_text.json"))
+        assert text["id"] == [r["id"] for r in rows], "the works changed: run it without --images"
+        return images(info, text, rows, shown, hidden)
     OUT.mkdir(parents=True, exist_ok=True)
 
     x, mean = colour(rows)
@@ -231,18 +294,15 @@ def main():
     index = {a: k for k, a in enumerate(artists)} | {"": -1}
     position = {m: k for k, m in enumerate(names)}
 
-    def dump(name: str, d: dict):
-        (OUT / name).write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf8")
-
-    dump("works.json", {"n": len(rows), "shown": shown, "thumbs": mosaic(rows[:shown]), "kept": round(float((common > 0).mean()), 3), "source": test,
-                        "movements": listed, "artists": artists, "artist": [index[a] for a in who],
-                        "movement": [position[r["movement"]] for r in rows]})
-    dump("works_text.json", {
+    info = {"n": len(rows), "kept": round(float((common > 0).mean()), 3), "source": test, "movements": listed, "artists": artists,
+            "artist": [index[a] for a in who], "movement": [position[r["movement"]] for r in rows]}
+    text = {
         "id": [r["id"] for r in rows],
         "title": ["" if r["id"] in hidden or r["title"] == "None" else " ".join(r["title"].split())[:140] for r in rows],
         "year": [r["year"] or None for r in rows], "yearPrecision": [r["year_precision"] or None for r in rows],
-        "link": ["" if r["id"] in hidden else r["link"] for r in rows if r["link"]]})
-    for f in ("works.json", "works_text.json", "lab.bin", "pos_color.bin", "pos_siglip.bin", "nn_color.bin", "nn_siglip.bin", "thumbs_0.webp"):
+        "link": ["" if r["id"] in hidden else r["link"] for r in rows if r["link"]]}
+    images(info, text, rows, shown, hidden)
+    for f in ("works.json", "works_text.json", "lab.bin", "pos_color.bin", "pos_siglip.bin", "nn_color.bin", "nn_siglip.bin", "thumbs_0.webp", "credits.html"):
         print(f"  {f:16s} {(OUT / f).stat().st_size / 1e6:5.1f} MB")
     print(f"{len(rows)} works, {len(names)} movements, {len(artists)} artists and places, {common.mean():.2f} of {K} in common, {time.time() - t0:.0f} s")
 

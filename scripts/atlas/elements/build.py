@@ -13,7 +13,7 @@ background, those of a single hue, such as sepia prints, and those dated only to
 
 Every artist has the same weight in a period. The families are read square by square: "blue" is a hue
 of 200 to 290 degrees in OKLab with a chroma of at least 0.02, "warm" from -20 to 105, "green" from 105
-to 170, and "grey" any hue below that chroma. A period's share is the mean over its artists of the part
+to 200, and "grey" any hue below that chroma. A period's share is the mean over its artists of the part
 of the region in the family, so a sky half blue counts as a half.
 
 The picture of a period is every sky side by side, each as wide as its weight, from the yellowest to

@@ -34,7 +34,7 @@ points. In the console, `await atlas.stage.measure(60)` gives the time per frame
 | `src/core/oklab.js` | OKLab, and plain colour names |
 | `src/core/controls.js` | form controls, tooltip, pointer and keyboard gestures |
 | `src/core/text.js` | every string, Portuguese and English |
-| `src/rooms/<room>/` | `cloud`, `galaxy`, `harmony` and `origin` work; `elements` is a placeholder |
+| `src/rooms/<room>/` | `cloud`, `galaxy`, `harmony`, `elements` and `origin` |
 | `src/main.js`, `src/style.css` | the page around the rooms: layout, type, navigation |
 
 A session that builds a room replaces `src/rooms/<room>/index.js` and adds its strings to
@@ -51,6 +51,7 @@ Rebuild them, from the root of the repository and one after the other, whenever
     python -I -X utf8 scripts/atlas/time/build.py       Cloud, periods
     python -I -X utf8 scripts/atlas/harmony/build.py    Harmony
     python -I -X utf8 scripts/atlas/build_galaxy.py     Galaxy
+    python -I -X utf8 scripts/atlas/elements/build.py   Elements
 
 - In the Galaxy every per-work file follows the order of `works.json`. The first `shown` works may be
   shown as images. The others (WikiArt, and works whose licence asks for attribution) are only ever a

@@ -9,7 +9,7 @@ in atlas/public/data/, and the full record in data/atlas/elements/report.json.
 A region: the squares above one half for the element, smoothed with their neighbours, in patches of at
 least 2% of the picture; a sky must begin in the upper third. A work counts with at least 8% of the
 picture. Left out: works where nothing is recognisable (time/abstraction.py), where a "sky" is a
-background, and those of a single hue, such as sepia prints.
+background, those of a single hue, such as sepia prints, and those dated only to the century.
 
 Every artist has the same weight in a period. The families are read square by square: "blue" is a hue
 of 200 to 290 degrees in OKLab with a chroma of at least 0.02, "warm" from -20 to 105, "green" from 105
@@ -120,8 +120,9 @@ def main():
         p = dict(zip(z["id"].tolist(), z["p"][:, 0]))
     abstract = np.array([p.get(i, 0) > 0.5 for i in ids])
     single = lab[..., 1:].std((1, 2)).max(1) < 0.0075
-    ok = ~abstract & ~single & (period >= 0) & (period < P)
-    print(len(ids), "works;", int(abstract.sum()), "abstract,", int(single.sum()), "of a single hue,", int(ok.sum()), "stay")
+    vague = np.array([T[i]["year_precision"] == "century" for i in ids])  # it does not say which 25 years
+    ok = ~abstract & ~single & ~vague & (period >= 0) & (period < P)
+    print(len(ids), "works;", int(abstract.sum()), "abstract,", int(single.sum()), "of a single hue,", int(vague.sum()), "dated only to the century,", int(ok.sum()), "stay")
 
     boot = rng.multinomial(artist.max() + 1, np.full(artist.max() + 1, 1 / (artist.max() + 1)), ROUNDS).astype(np.float32)
 
@@ -203,7 +204,7 @@ def main():
             for j in sorted(take, key=lambda j: -C[j, 2]):
                 r_ = T[ids[rows[j]]]
                 im, (iw, ih) = picture(r_, M[rows[j]])
-                page.append([len(sheet), iw, ih, " ".join(r_["title"].split()).strip("\"'. ")[:90], r_["artist"], r_["year"], r_["link"] or ""])
+                page.append([len(sheet), iw, ih, " ".join(r_["title"].split()).strip("\"'. ")[:90], r_["artist"], r_["year"], r_["link"] or "", r_["year_precision"]])
                 sheet.append(im)
             listed.append(page)
         info["kinds"][kind]["examples"] = listed

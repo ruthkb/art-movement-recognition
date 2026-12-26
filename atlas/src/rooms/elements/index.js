@@ -156,9 +156,9 @@ export default {
     function examples(list, kind) {
       if (!list.length) return h('p.small', null, T('noImages'));
       const { tile, cols } = info, part = (n, w, hh, alone) => ({ width: `${w}px`, height: `${hh}px`, 'background-image': `url(${data.base}elements.webp)`, 'background-position': `${-((n % cols) * 2 + alone) * tile}px ${-Math.floor(n / cols) * tile}px` });
-      return h('ul.pairs', null, list.map(([n, w, hh, title, artist, year, link]) => h('li', null,
+      return h('ul.pairs', null, list.map(([n, w, hh, title, artist, year, link, how]) => h('li', null,
         h('span.cutout', { role: 'img', 'aria-label': T('picture', { title }), style: part(n, w, hh, 0) }), h('span.cutout', { role: 'img', 'aria-label': T(`${kind}Alone`), style: part(n, w, hh, 1) }),
-        h('span.about-work', null, link ? h('a', { href: link, target: '_blank', rel: 'noreferrer', lang: 'mul' }, title) : h('span', { lang: 'mul' }, title), h('span', null, `${artist}, ${year}`)))));
+        h('span.about-work', null, link ? h('a', { href: link, target: '_blank', rel: 'noreferrer', lang: 'mul' }, title) : h('span', { lang: 'mul' }, title), h('span', null, `${artist}, ${how === 'decade' ? t('galaxy.yearDecade', { y: Math.floor(year / 10) * 10 }) : how === 'circa' ? t('galaxy.yearCirca', { y: year }) : year}`)))));
     }
 
     const watch = new ResizeObserver(lay);

@@ -4,7 +4,8 @@
                   and intercepts (2) of "nothing recognisable" and "at most partly" (time/abstraction.py),
                   then the mean (768) and the axes (256 x 768) that shorten an embedding
     near.bin      int8 (works x 256): the works that can be named, shortened, of length 127
-    photo.json    movements; works: title, artist, year, movement, page; then, for a work without a
+    photo.json    movements; works: title, artist, year (or [year, "c"entury, "d"ecade or "a"bout] when
+                  that is all the source knows), movement, page; then, for a work without a
                   picture, its mean colour in the place of the page
     im/<n>.webp   the works with a page, at most 200 px: public domain and CC0 only
 
@@ -55,6 +56,11 @@ def deal(rows, order, artist, movement, a_most, m_most):
             na[a], nm[m] = na.get(a, 0) + 1, nm.get(m, 0) + 1
             out.append(i)
     return np.array(sorted(out))
+
+
+def when(r):
+    how = {"century": "c", "decade": "d", "circa": "a"}.get(r["year_precision"])
+    return [r["year"], how] if r["year"] and how else r["year"]
 
 
 def main():
@@ -109,7 +115,7 @@ def main():
     spare = [i for i in can if i not in seen]
     json.dump({
         "movements": [{"en": NAMED.get(ENGLISH[x], ENGLISH[x]), "pt": PORTUGUESE.get(ENGLISH[x], ENGLISH[x])} for x in names],
-        "works": [[" ".join(T[i]["title"].split()).strip("\"'. ")[:80], T[i]["artist"] or "", T[i]["year"], names.index(T[i]["movement"]), *([T[i]["link"]] if n < len(pictures) else [None, colour(T[i])])] for n, i in enumerate(shown)],
+        "works": [[" ".join(T[i]["title"].split()).strip("\"'. ")[:80], T[i]["artist"] or "", when(T[i]), names.index(T[i]["movement"]), *([T[i]["link"]] if n < len(pictures) else [None, colour(T[i])])] for n, i in enumerate(shown)],
     }, open(OUT / "photo.json", "w", encoding="utf8"), ensure_ascii=False, separators=(",", ":"))
     json.dump([T[i]["id"] for i in spare], open(OUT / "spare.json", "w"))
     print(f"{len(pictures)} with a picture, {len(named)} named only; {sum(f.stat().st_size for f in (OUT / 'im').iterdir()) / 1e6:.1f} MB of pictures")

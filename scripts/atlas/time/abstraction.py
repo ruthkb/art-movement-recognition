@@ -3,7 +3,7 @@
 Three kinds: "things" (a person, a place or an object is seen at once), "partly" (it is broken up,
 or only hinted at) and "nothing" (no thing of the visible world; lettering alone counts here).
 
-data_manifest/abstract_sample.csv holds 645 works sorted by eye by Claude, a language model, on
+data_manifest/abstract_sample.csv holds 645 works sorted by eye by Claude Opus 5.6, a language model, on
 sheets with no title, date or movement: in each period of 25 years artists were drawn at random,
 and then one work of each, 80 from each period since 1875. A linear classifier on the SigLIP 2
 embeddings learns from them and reads the other dated paintings (build.choose()).
